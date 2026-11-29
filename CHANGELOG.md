@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-11-29
+### Changed
+- public/index.html: chat-focused redesign with a slim header showing the logo and version, AI replies without bubbles, and a floating composer.
+- public/index.html: the seats moved out of the header into a participants button in the composer. It opens a panel (a bottom sheet on phones) with an on/off switch and a Normal/Advanced choice for each AI.
+- README.md: wording updated to match the new participants panel.
+
 ## [0.3.0] - 2026-11-29
 ### Added
 - public/index.html, config.json: Normal/Advanced model mode for Claude, Gemini and Codex, chosen per AI from a menu on its seat; the choice is saved in the browser.

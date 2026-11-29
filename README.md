@@ -53,10 +53,10 @@ PORT=3811 npm start   # same, on another port
 - The app icon comes from `assets/icon-1024.png` and is applied when you run the script.
 
 ## Before you send your first message
-Agents appear as seat pills at the top of the page and start **all selected**. Turn off any you aren't using, or the room will wait on them. To turn a seat off or on, click its name part. The menu beside the name only chooses Normal or Advanced.
-- Deselect **Muse (paste)** unless you plan to paste a reply by hand (see the warning below).
+All AIs start **on**. The participants button under the message box shows who is on, and "(Adv)" marks Advanced. Click it to open a panel with an on/off switch and a Normal or Advanced choice for each AI, then press **Done**. Turn off any you aren't using, or the room will wait on them.
+- Turn off **Muse** unless you plan to paste a reply by hand (see the warning below).
 
-The page remembers your last agent selection, so you only need to deselect Muse once. **Gemini** has no seat until you set it up (see below).
+The page remembers who was on, so you only need to turn Muse off once. **Gemini** has no seat until you set it up (see below).
 
 ## How agents connect (config.json)
 - **Claude**: `claude -p` (Claude Code headless, uses your existing login). Run `claude` once to log in.
@@ -79,7 +79,7 @@ To go back to each tool's own default, open `config.json` and, in the `"normal"`
 
 ### Changing the models
 The settings are under `"modes"` in `config.json`:
-- **Claude and Codex:** the model really used is the one inside `"args"`. It is the word after `--model` (Claude) or `-m` (Codex). Here `"model"` is only the label you see when you hover over the menu. Change both, so the label matches.
+- **Claude and Codex:** the model really used is the one inside `"args"`. It is the word after `--model` (Claude) or `-m` (Codex). Here `"model"` is only the label you see when you hover over the Normal or Advanced button. Change both, so the label matches.
 - **Gemini:** `"model"` is the model really used.
 
 Restart the app after editing. Companies rename and retire models, so these names may change. Free accounts may not have every model: if an AI fails in one mode, try the other, or change the model as above.
@@ -93,15 +93,15 @@ Read the warnings below first.
    mkdir -p ~/.config/round-table && read -s "k?Paste your Gemini key, then press Enter: " && [[ -n "$k" ]] && (umask 077; print -r -- "$k" > ~/.config/round-table/gemini-key && chmod 600 ~/.config/round-table/gemini-key); unset k
    ```
    If you press Enter without pasting anything, nothing is saved and an existing key file is kept.
-3. If the current history is sensitive, press **Clear** first. Selecting Gemini also sends earlier messages (recent history, about 24,000 characters), and a new seat starts selected.
-4. Restart the app, and if the **Gemini** seat is off, click its name to turn it on.
+3. If the current history is sensitive, press **Clear** first. Selecting Gemini also sends earlier messages (recent history, about 24,000 characters), and a new seat starts on.
+4. Restart the app, and if **Gemini** is off, turn it on in the participants panel.
 
 The key is read only from that file (a `GEMINI_API_KEY` environment variable is ignored). Without it, Gemini does not appear in the room. To turn Gemini off again, delete the file and restart.
 
 ## Warnings
 
 ### Before you use a Gemini key
-- Selecting Gemini sends your new message **and earlier ones, including other agents' replies** (recent history, about 24,000 characters). A new seat starts selected, so press **Clear** first if the history is sensitive.
+- Selecting Gemini sends your new message **and earlier ones, including other agents' replies** (recent history, about 24,000 characters). A new seat starts on, so press **Clear** first if the history is sensitive.
 - On the free tier, what is sent is used to improve Google products and may be read by human reviewers. Don't enter sensitive or personal information.
 - You must be 18 or older.
 - Google's terms describe the API as being for developers and professional use, not consumer use.
@@ -114,13 +114,13 @@ The key is read only from that file (a `GEMINI_API_KEY` environment variable is 
 ### Muse makes the room wait for you
 Muse has no CLI, so the room cannot get its reply by itself. When Muse is selected, a paste card appears **inside the conversation**, with a prompt for you to copy into another chat (ChatGPT, Perplexity, anything) and a place to paste the reply back.
 - Nothing else can run until you press **Send reply to room** or **Skip**. If the page looks stuck, scroll to the paste card, or press **Stop**.
-- If you only want the CLI agents, deselect Muse.
+- If you only want the CLI agents, turn Muse off.
 - Free-plan chats such as Perplexity have no command-line tool for this, so Muse is the way to include them.
 
 ## Using it
 - Enter sends your question. Shift+Enter adds a new line.
 - "How many turns?" has three choices: everyone answers once; answer, then react to each other; answer, react, then react again. In the first turn everyone answers in parallel. In later turns each agent in turn sees the whole transcript and responds to the others (capped at 5).
-- `@Claude`, `@Codex`, `@Gemini` (once set up), `@Muse` in a message sends it only to those agents. The mention must stand on its own (an email address doesn't count). A mention can't switch on an AI: if you mention one whose seat is off (deselected), turn it on first, or the message is not sent.
+- `@Claude`, `@Codex`, `@Gemini` (once set up), `@Muse` in a message sends it only to those agents. The mention must stand on its own (an email address doesn't count). A mention can't switch on an AI: if you mention one that is off, turn it on first, or the message is not sent.
 - Any agent that fails shows a friendly "couldn't answer" notice in the conversation; click Details to see the technical error. The room carries on with the others.
 - Stop cancels remaining turns and any Gemini request still waiting. The transcript is saved to `transcript.json`. Clear resets it.
 
