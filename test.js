@@ -5,7 +5,7 @@ const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
 const { Room } = require('./room');
-const { mockAdapter, geminiApiAdapter, redactGeminiKey, availableAgents } = require('./adapters');
+const { cliAdapter, mockAdapter, geminiApiAdapter, redactGeminiKey, availableAgents } = require('./adapters');
 
 // Offline: fetch is stubbed and the key file is a temporary fake, never the real one.
 async function testGemini() {
@@ -113,6 +113,57 @@ async function testGemini() {
   }
 }
 
+// Uses the real config.json, with Node standing in for each CLI and printing the arguments it was given.
+async function testModes() {
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+  const agent = name => config.agents.find(a => a.name === name);
+  const argv = async (name, options) => {
+    const cfg = agent(name);
+    const echo = ['-e', 'console.log(JSON.stringify(process.argv.slice(1)))', '--'];
+    return JSON.parse(await cliAdapter({ ...cfg, command: process.execPath, args: [...echo, ...cfg.args] })('hi', options));
+  };
+  const claude = (model, effort) => ['-p', '--model', model, '--effort', effort];
+  const codex = (model, effort) => ['exec', '-s', 'read-only', '--skip-git-repo-check', '--ephemeral', '-m', model, '-c', `model_reasoning_effort=${effort}`, '-'];
+  for (const options of [undefined, { mode: 'normal' }]) {
+    assert.deepStrictEqual(await argv('Claude', options), claude('sonnet', 'low'));
+    assert.deepStrictEqual(await argv('Codex', options), codex('gpt-5.6-luna', 'low'));
+  }
+  assert.deepStrictEqual(await argv('Claude', { mode: 'advanced' }), claude('opus', 'high'));
+  assert.deepStrictEqual(await argv('Codex', { mode: 'advanced' }), codex('gpt-5.6-terra', 'high'));
+  // An id that is not in the config adds nothing.
+  assert.deepStrictEqual(await argv('Claude', { mode: 'toString' }), ['-p']);
+
+  // The mode stays the same for every round, and agents not listed use normal.
+  const log = [];
+  const room = new Room({ agents: [{ name: 'A' }, { name: 'B' }], adapters: { A: mockAdapter('A', log), B: mockAdapter('B', log) } });
+  await room.ask('x', ['A', 'B'], 3, { A: 'advanced' });
+  assert.deepStrictEqual(log.map(l => `${l.name} ${l.mode}`), Array(3).fill(['A advanced', 'B normal']).flat());
+  await room.ask('y', ['A']);
+  assert.strictEqual(log.at(-1).mode, 'normal');
+
+  // Gemini picks its model per call.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rtc-modes-'));
+  const realFetch = global.fetch;
+  process.env.RTC_GEMINI_KEY_FILE = path.join(dir, 'gemini-key');
+  try {
+    fs.writeFileSync(process.env.RTC_GEMINI_KEY_FILE, 'fake-mode-key-789');
+    let model;
+    global.fetch = async (url, opts) => {
+      model = JSON.parse(opts.body).model;
+      return new Response(JSON.stringify({ steps: [{ type: 'model_output', content: [{ type: 'text', text: 'ok' }] }] }));
+    };
+    const ask = geminiApiAdapter(agent('Gemini'));
+    for (const [mode, expected] of [[undefined, 'gemini-3.5-flash-lite'], ['advanced', 'gemini-3.6-flash'], ['normal', 'gemini-3.5-flash-lite']]) {
+      await ask('hi', { mode });
+      assert.strictEqual(model, expected);
+    }
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.RTC_GEMINI_KEY_FILE;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // Runs a mock server from a temporary copy, so the project transcript.json and the real key are never touched.
 async function testServer() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rtc-server-'));
@@ -155,25 +206,56 @@ async function testServer() {
       assert.strictEqual((await call('/api/ask', { text: 'hi', agents: ['Claude'] }, host)).status, 403, host);
     }
 
-    const ask = async (text, agents) => { const r = await call('/api/ask', { text, agents }); await idle(); return r; };
+    const ask = async (text, agents, modes) => { const r = await call('/api/ask', { text, agents, modes }); await idle(); return r; };
     // Not standalone mentions: the selected seats answer.
     for (const text of ['mail a@gemini.com', 'a.b@Gemini.com', 'see @gemini.com', 'x@codex', '@Geminis']) {
       assert.deepStrictEqual((await ask(text, ['Claude'])).body.agents, ['Claude'], text);
     }
-    // Standalone mentions, including punctuation around them.
-    assert.deepStrictEqual((await ask('@Gemini, @codex', ['Claude', 'Gemini'])).body.agents, ['Gemini', 'Codex']);
+    // Standalone mentions, including punctuation around them, narrow the request to those seats.
+    assert.deepStrictEqual((await ask('@Gemini, @codex', ['Claude', 'Gemini', 'Codex'])).body.agents, ['Gemini', 'Codex']);
     for (const text of ['ask @Gemini.', '(@gemini) hi', '@GEMINI']) {
-      assert.deepStrictEqual((await ask(text, ['Gemini'])).body.agents, ['Gemini'], text);
+      assert.deepStrictEqual((await ask(text, ['Claude', 'Gemini'])).body.agents, ['Gemini'], text);
     }
-    // A deselected Gemini seat is not overridden; other agents' mentions still are.
+    // A mention of a seat that is off sends nothing, for every agent.
     const before = (await idle()).messages.length;
-    for (const agents of [['Claude'], []]) {
-      const r = await ask('@Gemini, @codex', agents);
-      assert.strictEqual(r.status, 400);
-      assert.strictEqual(r.body.error, 'Select the Gemini seat to send to it.');
+    for (const [text, agents, name] of [
+      ['@Gemini, @codex', ['Claude'], 'Gemini'],
+      ['@Gemini, @codex', ['Claude', 'Gemini'], 'Codex'],
+      ['@claude hi', [], 'Claude'],
+      ['@muse hi', ['Claude'], 'Muse'],
+    ]) {
+      const r = await ask(text, agents);
+      assert.strictEqual(r.status, 400, text);
+      assert.strictEqual(r.body.error, `${name} is off. Turn it on to send to it.`);
     }
     assert.strictEqual((await idle()).messages.length, before);
-    assert.deepStrictEqual((await ask('@codex hi', ['Claude'])).body.agents, ['Codex']);
+    // Without a seat list, mentions still pick agents, except Gemini.
+    assert.deepStrictEqual((await ask('@codex hi')).body.agents, ['Codex']);
+    assert.strictEqual((await ask('@Gemini hi')).body.error, 'Select the Gemini seat to send to it.');
+
+    // Modes are listed without their arguments.
+    const seats = (await idle()).agents;
+    for (const seat of seats) {
+      if (seat.name === 'Muse') { assert(!('modes' in seat)); continue; }
+      assert.deepStrictEqual(seat.modes.map(m => Object.keys(m)), [['id', 'label', 'model'], ['id', 'label', 'model']]);
+      assert.deepStrictEqual(seat.modes.map(m => `${m.id} ${m.label}`), ['normal Normal', 'advanced Advanced']);
+      assert(seat.modes.every(m => typeof m.model === 'string' && m.model));
+    }
+    // Normal is the default; advanced applies only to the agent and request that ask for it.
+    const reply = async (modes) => { await ask('hi', ['Claude'], modes); return (await idle()).messages.at(-1).text; };
+    assert(!(await reply()).includes('advanced mode'));
+    assert((await reply({ Claude: 'advanced' })).includes('advanced mode'));
+    assert(!(await reply({ Codex: 'advanced' })).includes('advanced mode'));
+    assert(!(await reply({})).includes('advanced mode'));
+    // Bad modes are refused and nothing is sent.
+    const count = (await idle()).messages.length;
+    for (const modes of [null, 'advanced', 1, true, ['advanced'], { Claude: 1 }, { Claude: null }, { Claude: ['advanced'] },
+      { Claude: 'turbo' }, { Claude: '--model' }, { Claude: 'toString' }, { Claude: '__proto__' }, { Muse: 'advanced' }]) {
+      const r = await ask('hi', ['Claude'], modes);
+      assert.strictEqual(r.status, 400, JSON.stringify(modes));
+      assert.strictEqual(r.body.error, 'invalid modes');
+    }
+    assert.strictEqual((await idle()).messages.length, count);
 
     await ask(`my key is ${KEY}`, ['Claude']);
     assert(!JSON.stringify((await idle()).messages).includes(KEY), 'key leaked');
@@ -219,6 +301,7 @@ async function testServer() {
   assert.strictEqual(cap.length, 5);
 
   await testGemini();
+  await testModes();
   await testServer();
 
   console.log('All tests passed.');

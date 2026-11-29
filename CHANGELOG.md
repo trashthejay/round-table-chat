@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0] - 2026-11-29
+### Added
+- public/index.html, config.json: Normal/Advanced model mode for Claude, Gemini and Codex, chosen per AI from a menu on its seat; the choice is saved in the browser.
+- adapters.js, room.js, server.js: the chosen mode is validated and applied to every turn of a message.
+- README.md: how to use the modes, change the models and return to each tool's own default.
+- test.js: tests for modes and mention routing.
+
+### Changed
+- config.json: Normal (the default) now passes explicit models instead of each tool's own default: Sonnet for Claude and GPT-5.6 Luna for Codex, both at low effort. Models are listed under "modes".
+
+### Fixed
+- server.js: an @mention can no longer reach an AI whose seat is switched off.
+- public/index.html: header and composer layout on small screens.
+
 ## [0.2.0] - 2026-11-29
 ### Added
 - adapters.js, config.json: optional Gemini via the Gemini API with your own key file (~/.config/round-table/gemini-key). The seat is hidden without a key; the default model is gemini-3.5-flash-lite.

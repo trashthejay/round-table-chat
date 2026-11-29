@@ -43,6 +43,22 @@ for (const a of agents) {
   else adapters[a.name] = manualAdapter(a.name);
 }
 
+// Mode choices an agent offers. Only the id, label and display name are sent to the page, never the args.
+const MODE_LABELS = { normal: 'Normal', advanced: 'Advanced' };
+const modesOf = a => Object.entries(MODE_LABELS)
+  .filter(([id]) => a.modes && Object.hasOwn(a.modes, id))
+  .map(([id, label]) => ({ id, label, model: String(a.modes[id].model || '') }));
+
+// Checks the optional { [agent name]: mode id } from a request. Names without a seat are ignored.
+function validModes(modes) {
+  if (!modes || typeof modes !== 'object' || Array.isArray(modes)) return false;
+  return Object.entries(modes).every(([name, id]) => {
+    if (typeof id !== 'string' || !Object.hasOwn(MODE_LABELS, id)) return false;
+    const agent = agents.find(a => a.name === name);
+    return !agent || id === 'normal' || modesOf(agent).some(m => m.id === id);
+  });
+}
+
 const room = new Room({
   agents,
   adapters,
@@ -79,7 +95,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && req.url === '/api/state') {
       return json(res, 200, {
-        agents: agents.map(a => ({ name: a.name, type: MOCK ? 'mock' : a.type })),
+        agents: agents.map(a => {
+          const modes = modesOf(a);
+          return { name: a.name, type: MOCK ? 'mock' : a.type, ...(modes.length && { modes }) };
+        }),
         messages: room.messages,
         busy: room.busy,
         mock: MOCK,
@@ -95,15 +114,22 @@ const server = http.createServer(async (req, res) => {
         let names = (Array.isArray(body.agents) ? body.agents : []).filter(n => Object.hasOwn(adapters, n));
         const text = String(body.text || '').trim();
         if (!text) return json(res, 400, { error: 'empty message' });
+        const modes = body.modes === undefined ? {} : body.modes;
+        if (!validModes(modes)) return json(res, 400, { error: 'invalid modes' });
         // @mention routing: if the message names agents, only they respond.
         // A mention must stand alone, so addresses like a@gemini.com don't count.
         const mentioned = agents.filter(a => new RegExp(`(?<![\\w.+@-])@${a.name}(?![\\w@-]|\\.\\w)`, 'i').test(text));
-        // Gemini sends history to Google, so a mention can't override a deselected seat.
-        if (mentioned.some(a => a.type === 'gemini-api' && !names.includes(a.name))) return json(res, 400, { error: 'Select the Gemini seat to send to it.' });
+        // body.agents lists the switched-on seats, and a mention can't override a seat that is off.
+        // Without that list, mentions pick freely, except Gemini, which sends history to Google.
+        const off = mentioned.find(a => !names.includes(a.name) && (body.agents !== undefined || a.type === 'gemini-api'));
+        if (off) {
+          const error = body.agents !== undefined ? `${off.name} is off. Turn it on to send to it.` : 'Select the Gemini seat to send to it.';
+          return json(res, 400, { error });
+        }
         if (mentioned.length) names = mentioned.map(a => a.name);
         if (!names.length) return json(res, 400, { error: 'pick at least one agent' });
         if (room.busy) return json(res, 409, { error: 'room is busy' });
-        room.ask(text, names, Number(body.rounds) || 1).catch(e => emit({ type: 'error', error: redactGeminiKey(e.message) }));
+        room.ask(text, names, Number(body.rounds) || 1, modes).catch(e => emit({ type: 'error', error: redactGeminiKey(e.message) }));
         return json(res, 202, { ok: true, agents: names });
       }
       if (req.url === '/api/stop') {

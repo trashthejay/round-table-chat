@@ -34,15 +34,18 @@
   .logo { width:34px; height:34px; display:inline-block; flex-shrink:0; }
   .logo img { width:100%; height:100%; display:block; }
   .seats { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-  .seat { display:inline-flex; align-items:center; gap:9px; padding:4px 12px 4px 5px; border-radius:999px; border:1.5px dashed var(--line2); background:var(--bg); text-align:left; transition:border-color .15s, background-color .15s; }
-  .seat[aria-pressed="true"] { border-style:solid; border-color:var(--c); background:var(--surface); box-shadow:inset 0 0 0 1px var(--c); }
+  .seat { display:inline-flex; align-items:center; gap:6px; min-width:0; padding:3px; border-radius:999px; border:1.5px dashed var(--line2); background:var(--bg); transition:border-color .15s, background-color .15s; }
+  .seat.on { border-style:solid; border-color:var(--c); background:var(--surface); box-shadow:inset 0 0 0 1px var(--c); }
   .seat:hover { border-color:var(--c); }
+  .seat-toggle { display:inline-flex; align-items:center; gap:8px; flex:1; min-width:0; padding:1px 8px 1px 1px; border:0; border-radius:999px; background:transparent; text-align:left; }
   .seat .av { background:var(--c); }
-  .seat[aria-pressed="false"] .av { filter:grayscale(1); opacity:.7; }
-  .seat-text { display:flex; flex-direction:column; line-height:1.2; }
+  .seat-toggle[aria-pressed="false"] .av { filter:grayscale(1); opacity:.7; }
+  .seat-text { display:flex; flex-direction:column; line-height:1.2; min-width:0; }
   .seat-name { font-size:.8rem; font-weight:700; }
-  .seat-sub { font-size:.7rem; color:var(--muted); }
-  .seat[aria-pressed="true"] .seat-sub { color:var(--c); }
+  .seat-sub { font-size:.7rem; color:var(--muted); white-space:nowrap; }
+  .seat.on .seat-sub { color:var(--c); }
+  .seat-mode { flex-shrink:0; margin-right:3px; padding:3px 2px 3px 5px; border-radius:999px; border:1px solid var(--line2); background:var(--bg); font-size:.74rem; font-weight:600; cursor:pointer; }
+  .seat-mode:disabled { opacity:.5; cursor:not-allowed; }
   .utils { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
   #version { font-size:.75rem; color:var(--muted); }
   #mockbadge { font-size:.7rem; font-weight:700; letter-spacing:.04em; padding:2px 9px; border-radius:999px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
@@ -138,13 +141,54 @@
   .btn-stop { padding:7px 14px; border-radius:8px; border:1px solid var(--line2); background:var(--surface); font-size:.86rem; font-weight:600; }
   .btn-stop:hover:not(:disabled) { background:var(--subtle); }
   .btn-stop:disabled { opacity:.45; }
+  .note-short { display:none; }
+
+  /* Seats get their own row when they would not fit beside the title and buttons */
+  @media (max-width:1280px) {
+    .seats { order:3; flex-basis:100%; }
+  }
 
   @media (max-width:600px) {
-    header { padding:10px 14px; }
+    header { padding:10px; }
+    .seats { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap:6px; }
+    .seat-toggle { gap:5px; padding-right:0; }
+    .seat .av { width:24px; height:24px; }
+    .seat-name { font-size:.75rem; }
+    .seat-sub { display:none; }
+    .seat-mode { margin-right:0; font-size:.72rem; padding-left:2px; }
     #log { padding:16px 12px 20px; }
     .composer-wrap { padding:8px 12px 14px; }
     .right { width:100%; justify-content:space-between; margin-left:0; }
-    .hint { flex-basis:100%; order:3; }
+    .hint { flex-basis:100%; order:3; font-size:.7rem; line-height:1.35; }
+
+    /* Keep the header short: title and buttons share one row */
+    header { gap:8px; }
+    .brand { gap:6px; }
+    .logo { width:28px; height:28px; }
+    .brand h1 { font-size:.88rem; }
+    .utils { flex:1 1 0; min-width:120px; justify-content:flex-end; gap:2px 8px; }
+    #version { font-size:.68rem; line-height:1.25; text-align:right; flex:1 1 0; min-width:62px; }
+    .seat-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    /* Keep the composer short */
+    .composer { padding:8px 12px; }
+    .bar { gap:6px 12px; }
+    .turns { flex-wrap:wrap; gap:2px 7px; min-width:0; max-width:100%; }
+    #rounds { min-width:0; }
+    .enter-hint { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+    .note-long { display:none; }
+    .note-short { display:inline; }
+  }
+
+  /* Very narrow phones: still two seats per row */
+  @media (max-width:374px) {
+    header { padding:8px; }
+    .seats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .seat { gap:2px; padding:2px 1px; }
+    .seat-toggle { gap:3px; padding:0; }
+    .seat .av { width:18px; height:18px; font-size:.64rem; }
+    .seat-name { font-size:.72rem; }
+    .seat-mode { font-size:.68rem; padding:3px 0 3px 1px; }
   }
 </style>
 </head>
@@ -154,7 +198,7 @@
     <span class="logo" aria-hidden="true"><img alt="" width="34" height="34" src="data:image/png;base64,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"></span>
     <h1>Round Table Chat</h1>
   </div>
-  <div class="seats" id="agents" role="group" aria-label="Who is at the table (click to include or leave out)"></div>
+  <div class="seats" id="agents" role="group" aria-label="Who is at the table (click a name to include or leave out)"></div>
   <div class="utils">
     <span id="mockbadge" hidden>MOCK MODE</span>
     <span id="version" aria-label="App version"></span>
@@ -194,7 +238,7 @@
 <div class="composer-wrap">
   <div class="composer">
     <label for="input" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ask the room</label>
-    <textarea id="input" rows="2" placeholder="Ask the room. Type @Name (like @Claude) to ask specific models."></textarea>
+    <textarea id="input" rows="2" placeholder="Ask the room. @Name (like @Claude) asks only that AI, if it is switched on."></textarea>
     <div class="bar">
       <label class="turns">How many turns?
         <select id="rounds"><option value="1" selected>Everyone answers once</option><option value="2">Answer, then react to each other</option><option value="3">Answer, react, then react again</option></select>
@@ -203,7 +247,8 @@
         <button type="button" class="btn-stop" id="stop" disabled>Stop</button>
         <button type="button" class="btn-send" id="send">Send</button>
       </div>
-        <span class="hint">Enter sends, Shift+Enter for a new line. With more turns, each model reads what the others said and replies.</span>
+        <span class="hint enter-hint">Enter sends, Shift+Enter for a new line. With more turns, each model reads what the others said and replies.</span>
+        <span class="hint" id="mode-note" hidden><span class="note-long">Advanced is smarter but slower, and uses your limit faster.</span><span class="note-short">Advanced: slower, uses limits faster.</span></span>
         <span class="hint" id="gemini-note" hidden>Gemini sends this conversation to Google, including earlier messages. On the free tier, people may read it. Press Clear first if the history is sensitive.</span>
     </div>
   </div>
@@ -405,7 +450,7 @@ function showManual() {
 
 // Privacy note, shown only while a Gemini API seat is selected.
 function updateGeminiNote() {
-  const on = !!document.querySelector('#agents button[data-type="gemini-api"][aria-pressed="true"]');
+  const on = !!document.querySelector('#agents .seat-toggle[data-type="gemini-api"][aria-pressed="true"]');
   $('gemini-note').hidden = !on;
   on ? $('input').setAttribute('aria-describedby', 'gemini-note') : $('input').removeAttribute('aria-describedby');
 }
@@ -420,9 +465,65 @@ function loadAgentSel() {
 function saveAgentSel() {
   try {
     const o = {};
-    document.querySelectorAll('#agents button').forEach(c => (o[c.dataset.name] = c.getAttribute('aria-pressed') === 'true'));
+    document.querySelectorAll('#agents .seat-toggle').forEach(c => (o[c.dataset.name] = c.getAttribute('aria-pressed') === 'true'));
     localStorage.setItem(AGENTS_KEY, JSON.stringify(o));
   } catch (e) {}
+}
+
+// Mode (Normal/Advanced) per agent, stored apart from the on/off selection.
+const MODES_KEY = 'roundtable.modes';
+function loadModeSel() {
+  try {
+    const o = JSON.parse(localStorage.getItem(MODES_KEY));
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  } catch (e) { return {}; }
+}
+function currentModes() {
+  const o = {};
+  document.querySelectorAll('#agents .seat-mode').forEach(x => (o[x.dataset.name] = x.value));
+  return o;
+}
+function saveModeSel() {
+  // Merge, so a seat that is temporarily absent (e.g. no Gemini key) keeps its mode.
+  try { localStorage.setItem(MODES_KEY, JSON.stringify({ ...loadModeSel(), ...currentModes() })); } catch (e) {}
+}
+
+function modeSelect(a, saved) {
+  const sel = el('select', 'seat-mode');
+  sel.dataset.name = a.name;
+  sel.setAttribute('aria-label', `${a.name} mode`);
+  sel.setAttribute('aria-describedby', 'mode-note');
+  a.modes.forEach(m => {
+    const o = el('option', null, m.label);
+    o.value = m.id;
+    if (m.model) o.title = m.model;
+    sel.append(o);
+  });
+  const known = id => a.modes.some(m => m.id === id);
+  sel.value = known(saved) ? saved : known('normal') ? 'normal' : a.modes[0].id;
+  const showModel = () => { sel.title = (a.modes.find(m => m.id === sel.value) || {}).model || ''; };
+  showModel();
+  sel.onchange = () => { showModel(); saveModeSel(); };
+  return sel;
+}
+
+// A seat is a pill-shaped wrapper holding the on/off button and, if the agent has modes, a select beside it.
+function renderSeat(a, on, savedMode) {
+  const seat = el('div', 'seat');
+  seat.style.setProperty('--c', colorOf(a.name));
+  const b = el('button', 'seat-toggle'); b.type = 'button';
+  b.dataset.name = a.name;
+  b.dataset.type = a.type;
+  const txt = el('span', 'seat-text');
+  txt.append(el('span', 'seat-name', a.name), el('span', 'seat-sub', a.type === 'manual' ? 'you paste replies' : 'at the table'));
+  b.append(avatar(a.name), txt);
+  seat.append(b);
+  const sel = a.modes && a.modes.length ? modeSelect(a, savedMode) : null;
+  if (sel) seat.append(sel);
+  const set = v => { b.setAttribute('aria-pressed', String(v)); seat.classList.toggle('on', v); if (sel) sel.disabled = !v; };
+  set(on);
+  b.onclick = () => { set(b.getAttribute('aria-pressed') !== 'true'); saveAgentSel(); updateGeminiNote(); };
+  return seat;
 }
 
 async function init() {
@@ -435,18 +536,9 @@ async function init() {
   $('mockbadge').hidden = !s.mock;
   $('agents').textContent = '';
   const saved = loadAgentSel();
-  agents.forEach(a => {
-    const b = el('button', 'seat'); b.type = 'button';
-    b.dataset.name = a.name;
-    b.dataset.type = a.type;
-    b.style.setProperty('--c', colorOf(a.name));
-    b.setAttribute('aria-pressed', String(saved[a.name] !== false));
-    const txt = el('span', 'seat-text');
-    txt.append(el('span', 'seat-name', a.name), el('span', 'seat-sub', a.type === 'manual' ? 'you paste replies' : 'at the table'));
-    b.append(avatar(a.name), txt);
-    b.onclick = () => { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); saveAgentSel(); updateGeminiNote(); };
-    $('agents').append(b);
-  });
+  const savedModes = loadModeSel();
+  agents.forEach(a => $('agents').append(renderSeat(a, saved[a.name] !== false, savedModes[a.name])));
+  $('mode-note').hidden = !document.querySelector('#agents .seat-mode');
   updateGeminiNote();
   messages = s.messages.slice();
   renderMessages();
@@ -467,11 +559,11 @@ async function send() {
   if ($('send').disabled) return;
   const text = $('input').value.trim();
   if (!text) return;
-  const names = [...document.querySelectorAll('#agents button[aria-pressed="true"]')].map(c => c.dataset.name);
+  const names = [...document.querySelectorAll('#agents .seat-toggle[aria-pressed="true"]')].map(c => c.dataset.name);
   saveAgentSel();
   setBusy(true);
   let r = {};
-  try { r = await post('/api/ask', { text, agents: names, rounds: Number($('rounds').value) }); } catch (e) { alert('Could not reach the server.'); }
+  try { r = await post('/api/ask', { text, agents: names, modes: currentModes(), rounds: Number($('rounds').value) }); } catch (e) { alert('Could not reach the server.'); }
   if (r.ok) { $('input').value = ''; autoGrow(); } else setBusy(false);
 }
 function autoGrow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 117) + 'px'; }

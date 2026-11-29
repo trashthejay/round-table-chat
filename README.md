@@ -53,7 +53,7 @@ PORT=3811 npm start   # same, on another port
 - The app icon comes from `assets/icon-1024.png` and is applied when you run the script.
 
 ## Before you send your first message
-Agents appear as seat pills at the top of the page and start **all selected**. Click a pill to deselect any you aren't using, or the room will wait on them:
+Agents appear as seat pills at the top of the page and start **all selected**. Turn off any you aren't using, or the room will wait on them. To turn a seat off or on, click its name part. The menu beside the name only chooses Normal or Advanced.
 - Deselect **Muse (paste)** unless you plan to paste a reply by hand (see the warning below).
 
 The page remembers your last agent selection, so you only need to deselect Muse once. **Gemini** has no seat until you set it up (see below).
@@ -61,9 +61,28 @@ The page remembers your last agent selection, so you only need to deselect Muse 
 ## How agents connect (config.json)
 - **Claude**: `claude -p` (Claude Code headless, uses your existing login). Run `claude` once to log in.
 - **Codex (ChatGPT)**: `codex exec` (OpenAI Codex CLI, sign in with your ChatGPT account). Install with `npm i -g @openai/codex`, then run `codex` once to log in. It runs with `-s read-only`, so it can't change files or run write commands from the chat room. Tested with a free ChatGPT account; your plan's usage limits still apply.
-- **Gemini** (optional): the Gemini API with your own key. See "Add Gemini" below. The model is set by `"model"` in `config.json`.
+- **Gemini** (optional): the Gemini API with your own key. See "Add Gemini" below. The models are set under `"modes"` in `config.json`.
 - **Muse**: no CLI, so it uses paste mode. See the warning below.
 - To add another agent, add an entry to `config.json`. `"type": "cli"` runs any command that takes a prompt; `"type": "gemini-api"` calls the Gemini API; `"type": "manual"` uses paste mode.
+
+## Normal and Advanced modes
+Claude, Codex and Gemini each have two modes. Muse has none, because you paste its replies yourself.
+
+- **Normal** is the default and uses a quicker, lighter model.
+- **Advanced** uses a stronger model (and, for Claude and Codex, more thinking effort). It is slower and may reach your plan's usage limits sooner.
+
+You choose the mode for each AI, and it stays the same for every turn of that message.
+
+**This is a change:** before, Claude and Codex each used their own tool's default model. Now Normal picks **Sonnet** (Claude) and **GPT-5.6 Luna** (Codex), both at **low** effort.
+
+To go back to each tool's own default, open `config.json` and, in the `"normal"` mode for Claude and for Codex, make the list empty: `"args": []`. Keep the `"normal"` entry itself. You can also change its `"model"` text to `Default`, so the hover label stays correct. Then restart the app.
+
+### Changing the models
+The settings are under `"modes"` in `config.json`:
+- **Claude and Codex:** the model really used is the one inside `"args"`. It is the word after `--model` (Claude) or `-m` (Codex). Here `"model"` is only the label you see when you hover over the menu. Change both, so the label matches.
+- **Gemini:** `"model"` is the model really used.
+
+Restart the app after editing. Companies rename and retire models, so these names may change. Free accounts may not have every model: if an AI fails in one mode, try the other, or change the model as above.
 
 ## Add Gemini (optional)
 Read the warnings below first.
@@ -75,7 +94,7 @@ Read the warnings below first.
    ```
    If you press Enter without pasting anything, nothing is saved and an existing key file is kept.
 3. If the current history is sensitive, press **Clear** first. Selecting Gemini also sends earlier messages (recent history, about 24,000 characters), and a new seat starts selected.
-4. Restart the app, and click the **Gemini** seat if it is deselected.
+4. Restart the app, and if the **Gemini** seat is off, click its name to turn it on.
 
 The key is read only from that file (a `GEMINI_API_KEY` environment variable is ignored). Without it, Gemini does not appear in the room. To turn Gemini off again, delete the file and restart.
 
@@ -101,7 +120,7 @@ Muse has no CLI, so the room cannot get its reply by itself. When Muse is select
 ## Using it
 - Enter sends your question. Shift+Enter adds a new line.
 - "How many turns?" has three choices: everyone answers once; answer, then react to each other; answer, react, then react again. In the first turn everyone answers in parallel. In later turns each agent in turn sees the whole transcript and responds to the others (capped at 5).
-- `@Claude`, `@Codex`, `@Gemini` (once set up), `@Muse` in a message sends it only to those agents. The mention must stand on its own (an email address doesn't count). A mention can't override a deselected **Gemini** seat: select the seat first, or the message is not sent.
+- `@Claude`, `@Codex`, `@Gemini` (once set up), `@Muse` in a message sends it only to those agents. The mention must stand on its own (an email address doesn't count). A mention can't switch on an AI: if you mention one whose seat is off (deselected), turn it on first, or the message is not sent.
 - Any agent that fails shows a friendly "couldn't answer" notice in the conversation; click Details to see the technical error. The room carries on with the others.
 - Stop cancels remaining turns and any Gemini request still waiting. The transcript is saved to `transcript.json`. Clear resets it.
 

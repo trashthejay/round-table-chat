@@ -3,10 +3,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+// Settings for one mode ("normal" or "advanced") from config.json; empty when the agent has none.
+const modeConfig = (cfg, mode) => (cfg.modes && Object.hasOwn(cfg.modes, mode) ? cfg.modes[mode] : {});
+
 // CLI adapter: runs a locally logged-in CLI (no API key). Uses spawn without a shell, so prompt text can't inject commands.
 function cliAdapter(cfg) {
-  return (prompt) => new Promise((resolve, reject) => {
-    const args = [...(cfg.args || [])];
+  return (prompt, { mode = 'normal' } = {}) => new Promise((resolve, reject) => {
+    // Order matters: some CLIs need their options before a trailing argument such as "-".
+    const args = [...(cfg.args || []), ...(modeConfig(cfg, mode).args || []), ...(cfg.tailArgs || [])];
     const viaArg = cfg.promptVia === 'arg';
     if (viaArg) args.push(prompt);
     const p = spawn(cfg.command, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd: os.tmpdir() });
@@ -48,8 +52,8 @@ function availableAgents(agents, { mock = false } = {}) {
 
 // Gemini API adapter: uses your own key. Error messages must never contain it.
 function geminiApiAdapter(cfg) {
-  const model = cfg.model || 'gemini-3.5-flash-lite';
-  return async (prompt, { signal } = {}) => {
+  return async (prompt, { signal, mode = 'normal' } = {}) => {
+    const model = modeConfig(cfg, mode).model || cfg.model || 'gemini-3.5-flash-lite';
     const key = readGeminiKey();
     if (!key) throw new Error('Gemini key file is missing or empty (see README)');
     // Checked here because fetch quotes an invalid header value in its own error.
@@ -91,7 +95,7 @@ function geminiApiAdapter(cfg) {
       const detail = scrub(data?.error?.message || '').slice(0, 300);
       const why = detail ? `: ${detail}` : '';
       if (res.status === 429) throw new Error(`Gemini quota or rate limit reached (HTTP 429). Try again later${why}`);
-      if (res.status === 404) throw new Error(scrub(`Gemini model "${model}" not found (HTTP 404). Check "model" in config.json${why}`));
+      if (res.status === 404) throw new Error(scrub(`Gemini model "${model}" not found (HTTP 404). Check the "model" names in config.json${why}`));
       if ([400, 401, 403].includes(res.status)) throw new Error(`Gemini rejected the request (HTTP ${res.status}). Check your key${why}`);
       throw new Error(`Gemini API error (HTTP ${res.status})${why}`);
     }
@@ -115,11 +119,12 @@ function geminiApiAdapter(cfg) {
 // Mock adapter for offline testing.
 function mockAdapter(name, log = []) {
   let n = 0;
-  return async (prompt) => {
-    log.push({ name, prompt });
+  return async (prompt, { mode = 'normal' } = {}) => {
+    log.push({ name, prompt, mode });
     n++;
     const seen = [...new Set([...prompt.matchAll(/^\[([^\]]+)\]:/gm)].map(m => m[1]))];
-    return `${name} mock reply #${n}. I can see messages from: ${seen.join(', ') || 'nobody'}.`;
+    const note = mode === 'advanced' ? ' (advanced mode)' : '';
+    return `${name} mock reply #${n}. I can see messages from: ${seen.join(', ') || 'nobody'}.${note}`;
   };
 }
 

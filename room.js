@@ -4,7 +4,7 @@ const fs = require('fs');
 const MAX_CONTEXT_CHARS = 24000;
 
 class Room {
-  // agents: [{name}], adapters: { [name]: async (prompt, { name, signal }) => string }, onEvent(evt), file (optional)
+  // agents: [{name}], adapters: { [name]: async (prompt, { name, signal, mode }) => string }, onEvent(evt), file (optional)
   // redact(text) => text hides secrets before anything is stored, shown or sent to an agent.
   constructor({ agents, adapters, onEvent = () => {}, file = null, redact = s => s }) {
     this.redact = redact;
@@ -54,11 +54,11 @@ class Room {
   }
 
   // The prompt is built synchronously, so parallel turns all see the same snapshot.
-  async turn(name) {
+  async turn(name, mode = 'normal') {
     const prompt = this.buildPrompt(name);
     this.onEvent({ type: 'typing', name, on: true });
     try {
-      const text = await this.adapters[name](prompt, { name, signal: this.abort?.signal });
+      const text = await this.adapters[name](prompt, { name, signal: this.abort?.signal, mode });
       if (text && text.trim() && !this.stopped) this.add(name, 'agent', text.trim());
     } catch (e) {
       // AbortError means the user pressed Stop, which is not a failure.
@@ -69,17 +69,19 @@ class Room {
   }
 
   // names: agents in the room; rounds: round 1 is parallel, later rounds are sequential and see everything.
-  async ask(text, names, rounds = 1) {
+  // modes: { [name]: mode id }, fixed for the whole request; agents not listed use "normal".
+  async ask(text, names, rounds = 1, modes = {}) {
     if (this.busy) throw new Error('Room is busy');
     this.busy = true;
     this.stopped = false;
     this.abort = new AbortController();
     try {
       this.add('You', 'user', text);
+      const turn = n => this.turn(n, Object.hasOwn(modes, n) ? modes[n] : 'normal');
       const maxRounds = Math.min(Math.max(rounds, 1), 5); // hard cap against runaway loops
       for (let r = 0; r < maxRounds && !this.stopped; r++) {
-        if (r === 0) await Promise.all(names.map(n => this.turn(n)));
-        else for (const n of names) { if (this.stopped) break; await this.turn(n); }
+        if (r === 0) await Promise.all(names.map(turn));
+        else for (const n of names) { if (this.stopped) break; await turn(n); }
       }
     } finally {
       this.busy = false;

@@ -1,9 +1,21 @@
 {
   "port": 3737,
   "agents": [
-    { "name": "Claude", "type": "cli", "command": "claude", "args": ["-p"], "promptVia": "stdin" },
-    { "name": "Gemini", "type": "gemini-api", "model": "gemini-3.5-flash-lite" },
-    { "name": "Codex", "type": "cli", "command": "codex", "args": ["exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "-"], "promptVia": "stdin" },
+    { "name": "Claude", "type": "cli", "command": "claude", "args": ["-p"], "promptVia": "stdin",
+      "modes": {
+        "normal": { "model": "Sonnet", "args": ["--model", "sonnet", "--effort", "low"] },
+        "advanced": { "model": "Opus", "args": ["--model", "opus", "--effort", "high"] }
+      } },
+    { "name": "Gemini", "type": "gemini-api",
+      "modes": {
+        "normal": { "model": "gemini-3.5-flash-lite" },
+        "advanced": { "model": "gemini-3.6-flash" }
+      } },
+    { "name": "Codex", "type": "cli", "command": "codex", "args": ["exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral"], "tailArgs": ["-"], "promptVia": "stdin",
+      "modes": {
+        "normal": { "model": "GPT-5.6 Luna", "args": ["-m", "gpt-5.6-luna", "-c", "model_reasoning_effort=low"] },
+        "advanced": { "model": "GPT-5.6 Terra", "args": ["-m", "gpt-5.6-terra", "-c", "model_reasoning_effort=high"] }
+      } },
     { "name": "Muse", "type": "manual" }
   ]
 }
