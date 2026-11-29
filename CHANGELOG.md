@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.0] - 2026-11-29
+### Added
+- adapters.js, config.json: optional Gemini via the Gemini API with your own key file (~/.config/round-table/gemini-key). The seat is hidden without a key; the default model is gemini-3.5-flash-lite.
+- public/index.html: privacy note shown while the Gemini seat is selected, and plain-English hints for common Gemini errors.
+- adapters.js, room.js, server.js: the Gemini key is hidden if it appears in messages, errors or the transcript.
+- README.md: plain-English notice (non-affiliation, use your own accounts and each company's terms) and "Add Gemini" setup steps.
+- server.js: requests must carry a 127.0.0.1 or localhost Host header with the server's port.
+
+### Changed
+- public/index.html: the app title is now "Round Table Chat".
+- room.js: Stop also aborts a waiting Gemini request.
+- package.json: updated description.
+
+### Fixed
+- server.js: an @mention only counts when it stands on its own (not inside an email address), and a mention no longer sends to a deselected Gemini seat.
+- README.md, Install on Mac.command: corrected the instructions for quitting the Mac app.
+
+### Removed
+- config.json: the Gemini CLI seat.
+
 ## [0.1.11] - 2026-11-15
 ### Added
 - Install on Mac.command: double-click installer for macOS.

@@ -49,6 +49,6 @@ done
 
 echo
 echo "Done! Open 'Round Table Chat' from the folder that just opened."
-echo "Tip: drag it to your Dock. Press Cmd+Q on the app to stop it."
+echo "Tip: drag it to your Dock. To stop it, right-click its Dock icon and choose Quit."
 [ -n "$RTC_NO_OPEN" ] || open "$HOME/Applications"
 pause

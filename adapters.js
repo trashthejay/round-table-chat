@@ -1,5 +1,7 @@
 const { spawn } = require('child_process');
+const fs = require('fs');
 const os = require('os');
+const path = require('path');
 
 // CLI adapter: runs a locally logged-in CLI (no API key). Uses spawn without a shell, so prompt text can't inject commands.
 function cliAdapter(cfg) {
@@ -24,6 +26,92 @@ function cliAdapter(cfg) {
   });
 }
 
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+
+// The key comes only from a file (creating it is the opt-in). RTC_GEMINI_KEY_FILE overrides the path.
+const geminiKeyFile = () => process.env.RTC_GEMINI_KEY_FILE || path.join(os.homedir(), '.config', 'round-table', 'gemini-key');
+
+function readGeminiKey() {
+  try { return fs.readFileSync(geminiKeyFile(), 'utf8').trim(); } catch { return ''; }
+}
+
+// Hides the current key in any text before it is stored or shown. Very short file contents are ignored.
+function redactGeminiKey(s) {
+  const key = readGeminiKey();
+  return key.length >= 8 ? String(s).split(key).join('[key hidden]') : String(s);
+}
+
+// Leaves out API agents that have no key. Mock mode keeps every agent.
+function availableAgents(agents, { mock = false } = {}) {
+  return agents.filter(a => mock || a.type !== 'gemini-api' || readGeminiKey());
+}
+
+// Gemini API adapter: uses your own key. Error messages must never contain it.
+function geminiApiAdapter(cfg) {
+  const model = cfg.model || 'gemini-3.5-flash-lite';
+  return async (prompt, { signal } = {}) => {
+    const key = readGeminiKey();
+    if (!key) throw new Error('Gemini key file is missing or empty (see README)');
+    // Checked here because fetch quotes an invalid header value in its own error.
+    if (!/^[\x21-\x7e]+$/.test(key)) throw new Error('Gemini key file must contain only the key (see README)');
+    const scrub = s => String(s).split(key).join('[key hidden]');
+    const timeoutMs = cfg.timeoutMs || 180000;
+
+    // AbortSignal.any needs a newer Node than the 18 we support, so combine the two by hand.
+    const stopped = () => new DOMException('stopped', 'AbortError');
+    if (signal?.aborted) throw stopped();
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const request = new AbortController();
+    const abort = () => request.abort();
+    timeout.addEventListener('abort', abort);
+    signal?.addEventListener('abort', abort);
+
+    let res, raw;
+    try {
+      res = await fetch(GEMINI_URL, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' },
+        body: JSON.stringify({ model, input: prompt, store: false }),
+        redirect: 'error', // never forward the key elsewhere
+        signal: request.signal,
+      });
+      raw = await res.text();
+    } catch (e) {
+      if (signal?.aborted) throw stopped();
+      if (timeout.aborted || e.name === 'TimeoutError') throw new Error('Gemini timed out');
+      throw new Error(scrub(`cannot reach the Gemini API (${e.cause?.code || e.name}). Check your connection.`));
+    } finally {
+      signal?.removeEventListener('abort', abort);
+    }
+
+    let data = null;
+    try { data = JSON.parse(raw); } catch { /* handled below */ }
+
+    if (!res.ok) {
+      const detail = scrub(data?.error?.message || '').slice(0, 300);
+      const why = detail ? `: ${detail}` : '';
+      if (res.status === 429) throw new Error(`Gemini quota or rate limit reached (HTTP 429). Try again later${why}`);
+      if (res.status === 404) throw new Error(scrub(`Gemini model "${model}" not found (HTTP 404). Check "model" in config.json${why}`));
+      if ([400, 401, 403].includes(res.status)) throw new Error(`Gemini rejected the request (HTTP ${res.status}). Check your key${why}`);
+      throw new Error(`Gemini API error (HTTP ${res.status})${why}`);
+    }
+
+    const list = v => (Array.isArray(v) ? v : []);
+    const text = list(data?.steps)
+      .filter(s => s?.type === 'model_output') // skips thought steps
+      .flatMap(s => list(s.content))
+      .filter(c => c?.type === 'text' && typeof c.text === 'string')
+      .map(c => c.text)
+      .join('')
+      .trim();
+    if (!text) {
+      const status = typeof data?.status === 'string' ? ` (status: ${scrub(data.status).slice(0, 60)})` : '';
+      throw new Error(`Gemini returned no text; the response was empty or blocked${status}`);
+    }
+    return scrub(text);
+  };
+}
+
 // Mock adapter for offline testing.
 function mockAdapter(name, log = []) {
   let n = 0;
@@ -35,4 +123,4 @@ function mockAdapter(name, log = []) {
   };
 }
 
-module.exports = { cliAdapter, mockAdapter };
+module.exports = { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter };

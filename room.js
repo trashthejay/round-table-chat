@@ -4,8 +4,11 @@ const fs = require('fs');
 const MAX_CONTEXT_CHARS = 24000;
 
 class Room {
-  // agents: [{name}], adapters: { [name]: async (prompt) => string }, onEvent(evt), file (optional)
-  constructor({ agents, adapters, onEvent = () => {}, file = null }) {
+  // agents: [{name}], adapters: { [name]: async (prompt, { name, signal }) => string }, onEvent(evt), file (optional)
+  // redact(text) => text hides secrets before anything is stored, shown or sent to an agent.
+  constructor({ agents, adapters, onEvent = () => {}, file = null, redact = s => s }) {
+    this.redact = redact;
+    this.abort = null;
     this.agents = agents;
     this.adapters = adapters;
     this.onEvent = onEvent;
@@ -16,14 +19,14 @@ class Room {
     this.nextId = 1;
     if (file && fs.existsSync(file)) {
       try {
-        this.messages = JSON.parse(fs.readFileSync(file, 'utf8'));
+        this.messages = JSON.parse(fs.readFileSync(file, 'utf8')).map(m => ({ ...m, text: redact(m.text) }));
         this.nextId = this.messages.reduce((m, x) => Math.max(m, x.id), 0) + 1;
       } catch { /* start fresh on a corrupt file */ }
     }
   }
 
   add(author, role, text) {
-    const msg = { id: this.nextId++, author, role, text, ts: Date.now() };
+    const msg = { id: this.nextId++, author, role, text: this.redact(text), ts: Date.now() };
     this.messages.push(msg);
     if (this.file) fs.writeFileSync(this.file, JSON.stringify(this.messages, null, 2));
     this.onEvent({ type: 'message', message: msg });
@@ -34,7 +37,7 @@ class Room {
     const others = this.agents.map(a => a.name).filter(n => n !== name);
     let body = this.messages
       .filter(m => m.role !== 'system')
-      .map(m => `[${m.author}]: ${m.text}`)
+      .map(m => `[${m.author}]: ${this.redact(m.text)}`)
       .join('\n\n');
     if (body.length > MAX_CONTEXT_CHARS) body = '(earlier messages omitted)\n' + body.slice(-MAX_CONTEXT_CHARS);
     return [
@@ -55,10 +58,11 @@ class Room {
     const prompt = this.buildPrompt(name);
     this.onEvent({ type: 'typing', name, on: true });
     try {
-      const text = await this.adapters[name](prompt, { name });
+      const text = await this.adapters[name](prompt, { name, signal: this.abort?.signal });
       if (text && text.trim() && !this.stopped) this.add(name, 'agent', text.trim());
     } catch (e) {
-      this.add('system', 'system', `${name} failed: ${e.message}`);
+      // AbortError means the user pressed Stop, which is not a failure.
+      if (e.name !== 'AbortError') this.add('system', 'system', `${name} failed: ${e.message}`);
     } finally {
       this.onEvent({ type: 'typing', name, on: false });
     }
@@ -69,6 +73,7 @@ class Room {
     if (this.busy) throw new Error('Room is busy');
     this.busy = true;
     this.stopped = false;
+    this.abort = new AbortController();
     try {
       this.add('You', 'user', text);
       const maxRounds = Math.min(Math.max(rounds, 1), 5); // hard cap against runaway loops
@@ -82,7 +87,10 @@ class Room {
     }
   }
 
-  stop() { this.stopped = true; }
+  stop() {
+    this.stopped = true;
+    this.abort?.abort();
+  }
 
   clear() {
     this.messages = [];

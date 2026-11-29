@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Room } = require('./room');
-const { cliAdapter, mockAdapter } = require('./adapters');
+const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter } = require('./adapters');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 // Version info: single source of truth is package.json (version) and the latest CHANGELOG.md entry (date).
@@ -15,6 +15,7 @@ const UPDATED = (() => {
   } catch { return 'unknown'; }
 })();
 const MOCK = process.argv.includes('--mock');
+const port = Number(process.env.PORT) || config.port || 3737;
 const clients = new Set();
 const pendingManual = new Map(); // id -> resolve
 
@@ -32,18 +33,22 @@ function manualAdapter(name) {
   });
 }
 
+// Agents without their key are left out entirely.
+const agents = availableAgents(config.agents, { mock: MOCK });
 const adapters = {};
-for (const a of config.agents) {
+for (const a of agents) {
   if (MOCK) adapters[a.name] = mockAdapter(a.name);
   else if (a.type === 'cli') adapters[a.name] = cliAdapter(a);
+  else if (a.type === 'gemini-api') adapters[a.name] = geminiApiAdapter(a);
   else adapters[a.name] = manualAdapter(a.name);
 }
 
 const room = new Room({
-  agents: config.agents,
+  agents,
   adapters,
   onEvent: emit,
   file: path.join(__dirname, 'transcript.json'),
+  redact: redactGeminiKey,
 });
 
 function readBody(req) {
@@ -58,6 +63,9 @@ const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'applic
 
 const server = http.createServer(async (req, res) => {
   try {
+    // Only our own addresses: stops another website reaching this server through a DNS name it controls.
+    const host = String(req.headers.host || '').toLowerCase();
+    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) return json(res, 403, { error: 'bad host' });
     if (req.method === 'GET' && req.url === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
@@ -71,7 +79,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && req.url === '/api/state') {
       return json(res, 200, {
-        agents: config.agents.map(a => ({ name: a.name, type: MOCK ? 'mock' : a.type })),
+        agents: agents.map(a => ({ name: a.name, type: MOCK ? 'mock' : a.type })),
         messages: room.messages,
         busy: room.busy,
         mock: MOCK,
@@ -84,15 +92,18 @@ const server = http.createServer(async (req, res) => {
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'json only' });
       const body = await readBody(req);
       if (req.url === '/api/ask') {
-        let names = (body.agents || []).filter(n => adapters[n]);
+        let names = (Array.isArray(body.agents) ? body.agents : []).filter(n => Object.hasOwn(adapters, n));
         const text = String(body.text || '').trim();
         if (!text) return json(res, 400, { error: 'empty message' });
         // @mention routing: if the message names agents, only they respond.
-        const mentioned = config.agents.map(a => a.name).filter(n => new RegExp(`@${n}\\b`, 'i').test(text));
-        if (mentioned.length) names = mentioned;
+        // A mention must stand alone, so addresses like a@gemini.com don't count.
+        const mentioned = agents.filter(a => new RegExp(`(?<![\\w.+@-])@${a.name}(?![\\w@-]|\\.\\w)`, 'i').test(text));
+        // Gemini sends history to Google, so a mention can't override a deselected seat.
+        if (mentioned.some(a => a.type === 'gemini-api' && !names.includes(a.name))) return json(res, 400, { error: 'Select the Gemini seat to send to it.' });
+        if (mentioned.length) names = mentioned.map(a => a.name);
         if (!names.length) return json(res, 400, { error: 'pick at least one agent' });
         if (room.busy) return json(res, 409, { error: 'room is busy' });
-        room.ask(text, names, Number(body.rounds) || 1).catch(e => emit({ type: 'error', error: e.message }));
+        room.ask(text, names, Number(body.rounds) || 1).catch(e => emit({ type: 'error', error: redactGeminiKey(e.message) }));
         return json(res, 202, { ok: true, agents: names });
       }
       if (req.url === '/api/stop') {
@@ -119,7 +130,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const port = Number(process.env.PORT) || config.port || 3737;
 server.listen(port, '127.0.0.1', () => {
   console.log(`Round Table running at http://127.0.0.1:${port}${MOCK ? '  (MOCK mode: no real agents)' : ''}`);
+  for (const a of config.agents.filter(a => !agents.includes(a))) {
+    console.log(`${a.name} is off (no key). To enable it, save your Gemini API key in ${geminiKeyFile()} and restart. See README.`);
+  }
 });
