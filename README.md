@@ -1,132 +1,165 @@
 # Round Table Chat
 
-One window where Claude, ChatGPT (via Codex) and other AI models see each other's replies. You need your own accounts for the AI tools you use. The app itself does not require any API keys, and each company's plan limits and terms apply. It needs Node.js 18 or newer and no other add-on packages. Gemini is optional, with your own API key.
+One chat window where up to four AIs read each other's replies.
 
-![Round Table Chat: Claude and Codex answer a question, then react to each other](docs/screenshot.png)
+![Round Table Chat in demo mode](docs/screenshot.png)
 
-*A real capture of the app: Claude and Codex answer one question, then read and react to each other.*
+*Demo mode with fake replies*
+
+## What it is
+
+Round Table Chat is a chat page that runs on your own computer. You open it in your web browser at http://127.0.0.1:3737 (that address always means "this computer"). You ask a question, and up to four AIs (Claude, Codex, Gemini and Muse) answer. Each one can read what the others said and react to it.
 
 ## Before you use this (please read)
 
-Some words used on this page:
-- **Terminal**: a Mac app where you type commands as text.
-- **Subscription** (or plan): your account level with an AI company, free or paid. It sets how much you can use.
-- **API key**: a secret code that lets a program use an AI company's service. It is separate from your normal login. Keep it private.
+- **Independent hobby project.** It is not affiliated with, endorsed by, or sponsored by Anthropic, Google, OpenAI or the maker of Muse. Claude, Gemini, Codex and ChatGPT are trademarks of their owners.
+- **You use your own accounts**, and you must follow each company's terms and usage limits. Your messages count against your plan. The app never sees or stores your Claude or ChatGPT password.
+- **Claude and Codex (subscription logins):** it is **not clear** whether using your subscription through another app like this one is allowed. Anthropic's documents appear to say that app developers should not send requests through users' Free, Pro or Max logins on their behalf, and its consumer terms appear to limit automated access without an API key or clear permission. OpenAI appears to recommend API keys when programs, not people, run Codex. These are our reading only and may be wrong or out of date. If unsure, ask the company. Read: [Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance), [Anthropic consumer terms](https://www.anthropic.com/legal/consumer-terms), [Anthropic commercial terms](https://www.anthropic.com/legal/commercial-terms), [Codex sign-in](https://learn.chatgpt.com/docs/auth), [OpenAI terms of use](https://openai.com/policies/terms-of-use/). If you use an API key for Claude or Codex, set it up in that tool, never in this app.
+- **Gemini (optional):** on Google's free tier, your conversation may be used to improve Google products and may be read by people. See [Before you use a Gemini key](#before-you-use-a-gemini-key).
+- **Privacy:** replies can include personal details (for example, your town) that an AI tool remembers about you. Check before sharing screenshots.
 
-What to know:
-- **This is an independent hobby project.** It is not affiliated with, endorsed by, or sponsored by Anthropic, Google, OpenAI or the maker of Muse. Claude, Gemini, Codex and ChatGPT are trademarks of their owners.
-- **You use your own accounts.** You must follow each company's terms and usage limits. Messages you send count against your plan's limits. The app does not collect or store your Claude or ChatGPT login.
-- **Claude:** the app runs the official, unchanged Claude Code program on your computer. Anthropic's documents let people sign in to Claude Code with their own subscription. They also say app developers may not send requests through users' Free, Pro or Max subscription logins on the users' behalf. It is **not clear** whether using a subscription through another app like this one is allowed. Anthropic's consumer terms restrict automated access without an API key or clear permission. The documented safer path is an API key from Anthropic (paid, and separate from your subscription). If you are unsure, ask Anthropic. Read: [Claude Code legal and compliance](https://code.claude.com/docs/en/legal-and-compliance), [consumer terms](https://www.anthropic.com/legal/consumer-terms), and [commercial terms](https://www.anthropic.com/legal/commercial-terms) (products that run Claude Code may fall under these).
-- **Codex:** there is similar uncertainty when you sign in with ChatGPT. OpenAI recommends API keys when programs, not people, run Codex. Read: [Codex sign-in](https://learn.chatgpt.com/docs/auth) and [OpenAI terms of use](https://openai.com/policies/terms-of-use/).
-- **API keys for Claude Code or Codex:** if you want to use one, set it up in that tool by following its official instructions. Never enter it in this app.
-- **Gemini:** on the free tier, your conversation may be used to improve Google products and may be read by people. See [Before you use a Gemini key](#before-you-use-a-gemini-key).
-- **Privacy:** answers can include personal details (for example, your town) from the AI tools' saved memory. Check before you share screenshots.
+This is information, not legal advice. Terms change. Checked December 2026.
 
-This notice is information, not legal advice. Terms change. Checked November 2026.
+## What you need
 
-## Quick start (Mac)
-1. Install [Node.js](https://nodejs.org), a free program this app needs to run. Choose the LTS (long-term support) version.
-2. Install and log in to the AI tools you want to use: Claude Code and/or Codex. These are separate programs from the companies. To start one, open Terminal, type `claude` or `codex`, and press Enter. See "How agents connect" below.
-3. [Download this repo as a ZIP](https://github.com/trashthejay/round-table-chat/archive/refs/heads/main.zip) and unzip it (double-click the ZIP file).
-4. In the unzipped folder, double-click the file **Install on Mac.command**. A Terminal window opens and builds the app for you. The first time, macOS may block it: right-click the file, choose **Open**, then **Open** again.
-5. Open **Round Table Chat** from the folder that appears (drag it to your Dock). The chat opens in your web browser. To stop it, right-click the app's Dock icon (or click it with two fingers) and choose **Quit**. Your browser stays open. Keep the unzipped folder where it is, because the app runs from it.
+- A Mac. The install steps below are for Mac, and it has only been tested on a Mac. On any other computer you have to install Node.js yourself and use the Terminal way (`npm start`, see "Open, quit and update"). It may not work there.
+- [Node.js](https://nodejs.org) 18 or newer. It is a free program this app runs on. Pick the "LTS" version.
+- At least one AI set up (see "How each AI is connected"), **or** use demo mode, which needs no accounts. Muse needs nothing to be installed.
 
-Not on a Mac, or prefer to type commands? In a terminal, go to the project folder, run `npm start`, and open http://127.0.0.1:3737 in your browser (see "Run" below).
+## Install on a Mac, step by step
 
-## Run
-These commands are typed in a terminal.
-```
-cd round-table
-npm test          # offline check that every agent sees the others' replies
-npm run demo      # try the UI with fake agents
-npm start         # real agents, then open http://127.0.0.1:3737
-PORT=3811 npm start   # same, on another port
-```
+1. [Download the project as a ZIP](https://github.com/trashthejay/round-table-chat/archive/refs/heads/main.zip).
+2. Double-click the ZIP file to unzip it.
+3. Put the unzipped folder where you want to keep it, then **do not move it afterwards**. The app runs from that folder.
+4. Inside the folder, double-click **Install on Mac.command**.
+5. The first time, macOS may block it. Right-click the file, choose **Open**, then click **Open** again.
+6. A Terminal window opens (Terminal is the Mac app where you type commands). The installer checks that Node.js is new enough, builds the app, and then prints whether it found `claude` and `codex` ("found" or "not found"). Not found is fine if you don't plan to use that AI. It then opens the folder with your new app and waits for a key press to close.
+7. The app **Round Table Chat** is now in the **Applications** folder inside your home folder (not the main Applications folder). Drag it to your Dock if you like.
 
-## Launch like a Mac app
-- Run `bash scripts/make-mac-app.sh`. It builds `~/Applications/Round Table Chat.app`.
-- Double-click the app. It shows in the Dock, starts the server and opens http://127.0.0.1:3737. Clicking the Dock icon again reopens the page.
-- Quitting the app (right-click its Dock icon, then **Quit**) stops the server. If a server was already running on port 3737, the app just opens the page and leaves that server alone.
-- Server output goes to `~/Library/Logs/RoundTableChat.log`.
-- The first time, macOS may ask permission to access the Desktop folder (the project lives under `~/Desktop`). Click Allow.
-- If you move the project folder or node, run the script again.
-- The app icon comes from `assets/icon-1024.png` and is applied when you run the script.
+## Open, quit and update
 
-## Before you send your first message
-All AIs start **on**. The participants button under the message box shows who is on, and "(Adv)" marks Advanced. Click it to open a panel with an on/off switch and a Normal or Advanced choice for each AI, then press **Done**. Turn off any you aren't using, or the room will wait on them.
-- Turn off **Muse** unless you plan to paste a reply by hand (see the warning below).
+- **Open:** double-click Round Table Chat. It starts the chat and opens the page in your browser. Clicking its Dock icon again re-opens the page.
+- **Quit:** right-click the Dock icon (or click with two fingers) and choose **Quit**. This stops the chat. Closing the browser tab does **not** stop it.
+- **After updating the files, or editing `config.json`:** quit and open the app again.
+- **If you move the folder:** run **Install on Mac.command** again.
+- The Mac app always uses port 3737 (the number at the end of the address). If something is already running on 3737, the app just opens that page.
+- **If the app says it could not start:** read the log file `~/Library/Logs/RoundTableChat.log` (`~` means your home folder).
+- **Not on a Mac, or prefer Terminal:** open Terminal, go into the project folder, type `npm start`, and open http://127.0.0.1:3737. Press Ctrl+C to stop.
 
-The page remembers who was on, so you only need to turn Muse off once. **Gemini** has no seat until you set it up (see below).
+## Demo mode
 
-## How agents connect (config.json)
-- **Claude**: `claude -p` (Claude Code headless, uses your existing login). Run `claude` once to log in.
-- **Codex (ChatGPT)**: `codex exec` (OpenAI Codex CLI, sign in with your ChatGPT account). Install with `npm i -g @openai/codex`, then run `codex` once to log in. It runs with `-s read-only`, so it can't change files or run write commands from the chat room. Tested with a free ChatGPT account; your plan's usage limits still apply.
-- **Gemini** (optional): the Gemini API with your own key. See "Add Gemini" below. The models are set under `"modes"` in `config.json`.
-- **Muse**: no CLI, so it uses paste mode. See the warning below.
-- To add another agent, add an entry to `config.json`. `"type": "cli"` runs any command that takes a prompt; `"type": "gemini-api"` calls the Gemini API; `"type": "manual"` uses paste mode.
+Want to look around first? In Terminal, inside the project folder, type `npm run demo` (or `node server.js --mock`). All four seats answer with fake text, a **MOCK MODE** badge shows, and no accounts are needed. Press Ctrl+C to stop.
+
+**Important:** demo mode uses the same `transcript.json` file as the real app, so it can show your earlier chats or overwrite them. Typing `PORT=3811 npm run demo` only changes the port (the number at the end of the address). It does **not** keep the chats separate, because demo mode still uses the same `transcript.json`.
+
+## How each AI is connected
+
+| AI | How it connects | What you need | When its seat appears |
+|---|---|---|---|
+| Claude | Claude Code program on your computer | Claude Code, signed in once | Always (turn it off if you haven't set it up) |
+| Codex | Codex command-line program from OpenAI | Codex, signed in once | Always (turn it off if you haven't set it up) |
+| Gemini | Google's Gemini service over the internet | A Google AI Studio API key (optional) | Only after the key file exists |
+| Muse | You paste replies by hand | Nothing | Always |
+
+### Claude
+- **What it is:** the Claude Code program from Anthropic, which runs on your computer. The app runs it as `claude -p` and never sees your password.
+- **What you need:** Claude Code installed and signed in. Follow Anthropic's install steps in the [Claude Code docs](https://code.claude.com/docs).
+- **How to connect:** open Terminal, type `claude`, press Enter, and sign in when asked. You only do this once.
+- **Check it works:** in Terminal, type `echo hi | claude -p`. You should get a reply. Then ask Claude something in the chat.
+
+### Codex
+- **What it is:** the Codex command-line program from OpenAI. The app runs it in read-only mode, so it cannot change your files.
+- **What you need:** Codex installed and signed in. Follow OpenAI's official instructions: https://github.com/openai/codex
+- **How to connect:** open Terminal, type `codex`, press Enter, and sign in. You only do this once.
+- **Check it works:** ask Codex something in the chat. If it can't answer, see Troubleshooting.
+
+### Gemini (optional)
+- **What it is:** Google's Gemini, reached with your own API key (a secret code that lets a program use a service; keep it private).
+- **What you need:** a key from https://aistudio.google.com/apikey. The free tier needs no billing account.
+- **How to connect:**
+  1. Read "Before you use a Gemini key" below.
+  2. Paste this into Terminal (for zsh, the Mac default). It asks for your key and saves it only in the file `~/.config/round-table/gemini-key`:
+     ```
+     mkdir -p ~/.config/round-table && read -s "k?Paste your Gemini key, then press Enter: " && [[ -n "$k" ]] && (umask 077; print -r -- "$k" > ~/.config/round-table/gemini-key && chmod 600 ~/.config/round-table/gemini-key); unset k
+     ```
+     If you press Enter without pasting anything, nothing is saved and an existing key file is kept.
+  3. If your current chat is sensitive, press **Clear** first. A new seat starts on, and Gemini also gets the earlier messages.
+  4. Quit and reopen the app. Turn Gemini on in "Who is at the table" if it is off.
+- **How it works:** the Gemini seat stays hidden until that file exists. The key is read only from that file (an environment variable is ignored). The key never goes in GitHub.
+- **Check it works:** the Gemini seat appears in the participants panel, and it answers in the chat.
+- **Turn it off:** delete the file `~/.config/round-table/gemini-key` and restart the app.
+- **Privacy:** your whole conversation is sent to Google, including other AIs' replies. On the free tier, people may read it. Press **Clear** first if it is sensitive.
+
+### Muse
+- **What it is:** an AI with no program to run, so you pass messages by hand.
+- **What you need:** nothing.
+- **How to connect:** when Muse is asked, a paste card appears inside the chat. Copy the prompt, ask it in any other chat (ChatGPT, Perplexity, anything), paste the reply back, then press **Send reply to room** or **Skip**.
+- **Check it works:** the card appears and your pasted reply shows up as Muse's message.
+- **Note:** the room waits for you. Nothing else runs until you send or skip. Turn Muse off if you don't want that.
+
+## Who is at the table
+
+- Click the participants button under the message box. A panel called **Who is at the table** opens.
+- Each AI has an **On/Off** switch and a **Normal/Advanced** choice. Press **Done** to close it.
+- Everything starts **on**, so turn off the AIs you haven't set up, or the room will wait on them.
+- The page remembers your choice.
+- Typing `@Name` (for example `@Claude`) asks only that AI, and that AI must be on. A mention can't switch an AI on.
 
 ## Normal and Advanced modes
-Claude, Codex and Gemini each have two modes. Muse has none, because you paste its replies yourself.
 
-- **Normal** is the default and uses a quicker, lighter model.
-- **Advanced** uses a stronger model (and, for Claude and Codex, more thinking effort). It is slower and may reach your plan's usage limits sooner.
+| AI | Normal | Advanced |
+|---|---|---|
+| Claude | Sonnet (low effort) | Opus (high effort) |
+| Codex | GPT-5.6 Luna (low effort) | GPT-5.6 Terra (high effort) |
+| Gemini | gemini-3.5-flash-lite | gemini-3.6-flash |
+| Muse | none | none |
 
-You choose the mode for each AI, and it stays the same for every turn of that message.
+Model names can change. Advanced is smarter but slower, and uses your limit faster. Your choice is saved in the browser. If an AI fails in one mode, try the other (some free accounts lack some models).
 
-**This is a change:** before, Claude and Codex each used their own tool's default model. Now Normal picks **Sonnet** (Claude) and **GPT-5.6 Luna** (Codex), both at **low** effort.
+## Using the chat
 
-To go back to each tool's own default, open `config.json` and, in the `"normal"` mode for Claude and for Codex, make the list empty: `"args": []`. Keep the `"normal"` entry itself. You can also change its `"model"` text to `Default`, so the hover label stays correct. Then restart the app.
+- On the empty screen, click an example question to try it.
+- **Enter** sends. **Shift+Enter** starts a new line.
+- The **How many turns?** menu has three options: "Everyone answers once", "Answer, then react to each other", and "Answer, react, then react again".
+- Each reply has a **Copy** button.
+- **Stop** cancels the turns that haven't started yet.
+- **Clear** wipes the conversation, after asking you to confirm.
+- If an AI fails, a "couldn't answer" notice appears with a **Details** button for the technical message. The others carry on.
+- Your conversations are saved in `transcript.json` in the project folder. Don't share that file.
 
-### Changing the models
-The settings are under `"modes"` in `config.json`:
-- **Claude and Codex:** the model really used is the one inside `"args"`. It is the word after `--model` (Claude) or `-m` (Codex). Here `"model"` is only the label you see when you hover over the Normal or Advanced button. Change both, so the label matches.
-- **Gemini:** `"model"` is the model really used.
+## Troubleshooting
 
-Restart the app after editing. Companies rename and retire models, so these names may change. Free accounts may not have every model: if an AI fails in one mode, try the other, or change the model as above.
-
-## Add Gemini (optional)
-Read the warnings below first.
-
-1. Create a key at https://aistudio.google.com/apikey. The free tier needs no billing account.
-2. Save it in a file (paste these lines into Terminal; this is for zsh, the Mac default):
-   ```
-   mkdir -p ~/.config/round-table && read -s "k?Paste your Gemini key, then press Enter: " && [[ -n "$k" ]] && (umask 077; print -r -- "$k" > ~/.config/round-table/gemini-key && chmod 600 ~/.config/round-table/gemini-key); unset k
-   ```
-   If you press Enter without pasting anything, nothing is saved and an existing key file is kept.
-3. If the current history is sensitive, press **Clear** first. Selecting Gemini also sends earlier messages (recent history, about 24,000 characters), and a new seat starts on.
-4. Restart the app, and if **Gemini** is off, turn it on in the participants panel.
-
-The key is read only from that file (a `GEMINI_API_KEY` environment variable is ignored). Without it, Gemini does not appear in the room. To turn Gemini off again, delete the file and restart.
+- **"Couldn't answer" or not logged in:** open Terminal and type `claude` or `codex` to sign in again. Press Details on the notice to see why.
+- **Gemini problems:** check the key file exists and holds only your key, then restart the app. The free tier has a limit. When it runs out, Gemini shows an error until it resets.
+- **The app won't open:** read `~/Library/Logs/RoundTableChat.log`.
+- **Port 3737 is busy:** another copy (or another program) is using it. The Mac app then just opens that page. Quit the other one if you want a fresh start.
+- **macOS blocks the installer:** right-click **Install on Mac.command**, choose **Open**, then **Open** again.
+- **Desktop folder permission prompt:** if the project folder is on your Desktop, macOS may ask to allow access. Click Allow.
+- **Old version still showing after an update:** quit the app and open it again.
 
 ## Warnings
 
+- **Claude runs with no tool restrictions** in `config.json`. Codex runs read-only. If you share this app with others, consider adding Claude's restriction options.
+- **Stop does not kill a Claude or Codex command that is already running**, so it may still use your plan.
+- **Gemini:** see below.
+- **Screenshots:** replies may reveal personal details. Check before sharing.
+
 ### Before you use a Gemini key
-- Selecting Gemini sends your new message **and earlier ones, including other agents' replies** (recent history, about 24,000 characters). A new seat starts on, so press **Clear** first if the history is sensitive.
+
+- Your new message **and earlier ones, including other AIs' replies** (about 24,000 characters of recent history) are sent to Google. A new seat starts on, so press **Clear** first if the history is sensitive.
 - On the free tier, what is sent is used to improve Google products and may be read by human reviewers. Don't enter sensitive or personal information.
 - You must be 18 or older.
 - Google's terms describe the API as being for developers and professional use, not consumer use.
 - Apps offered to users in the European Economic Area, Switzerland or the UK need the paid services.
 - Read the current terms yourself: https://aistudio.google.com/docs/terms
-- The key file is readable by other programs running as you, **including the Claude and Codex agents**. Use a key with no billing attached.
-- The free quota is limited. When you reach it, Gemini shows an error until the quota resets.
+- The key file can be read by other programs running as you, **including the Claude and Codex programs**. Use a key with no billing attached.
+- The free quota is limited. Stop also cancels a Gemini request that is still waiting.
 
+## For tinkerers
 
-### Muse makes the room wait for you
-Muse has no CLI, so the room cannot get its reply by itself. When Muse is selected, a paste card appears **inside the conversation**, with a prompt for you to copy into another chat (ChatGPT, Perplexity, anything) and a place to paste the reply back.
-- Nothing else can run until you press **Send reply to room** or **Skip**. If the page looks stuck, scroll to the paste card, or press **Stop**.
-- If you only want the CLI agents, turn Muse off.
-- Free-plan chats such as Perplexity have no command-line tool for this, so Muse is the way to include them.
-
-## Using it
-- Enter sends your question. Shift+Enter adds a new line.
-- "How many turns?" has three choices: everyone answers once; answer, then react to each other; answer, react, then react again. In the first turn everyone answers in parallel. In later turns each agent in turn sees the whole transcript and responds to the others (capped at 5).
-- `@Claude`, `@Codex`, `@Gemini` (once set up), `@Muse` in a message sends it only to those agents. The mention must stand on its own (an email address doesn't count). A mention can't switch on an AI: if you mention one that is off, turn it on first, or the message is not sent.
-- Any agent that fails shows a friendly "couldn't answer" notice in the conversation; click Details to see the technical error. The room carries on with the others.
-- Stop cancels remaining turns and any Gemini request still waiting. The transcript is saved to `transcript.json`. Clear resets it.
-
-## Notes
-- The server listens on 127.0.0.1 (your own computer) only, rejects non-JSON POSTs, and only answers requests addressed to `127.0.0.1` or `localhost` on its port, so other websites can't drive it.
-- CLI flags can differ by version. If an agent errors, run its command by hand (e.g. `echo hi | claude -p`) and adjust `config.json`.
-- Privacy: the Claude and Codex command-line tools may use your own saved memory and settings, so a reply can mention personal details (for example, your city). Read replies before you share a screenshot or a conversation.
-- Claude is started without any tool restrictions in `config.json`. Codex runs read-only. If you share this app with others, consider adding Claude's tool-restriction flags.
-- Not built yet: browser automation for Muse (fragile, and may conflict with the site's terms) and a Telegram bridge.
+- `config.json` lists the AIs. Each has a `type` (the kind of AI it is): `cli` runs a command on your computer, `gemini-api` calls Gemini, and `manual` uses paste mode. To add an AI, add an entry.
+- For Claude and Codex, the model really used is inside `args` (the list of options passed to the command) (after `--model` or `-m`). The `model` text is only the label you see when hovering over Normal or Advanced. For Gemini, `model` is the real model.
+- Restart the app after editing `config.json`.
+- `npm test` runs an offline check that every AI sees the others' replies.
+- The server only listens on 127.0.0.1 (your own computer) and checks the Host header (the website name your browser sends with each request), so other websites can't drive it.
+- If an AI errors, run its command by hand (for example `echo hi | claude -p`) and adjust `config.json`.

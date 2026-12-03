@@ -2,3 +2,5 @@ transcript.json
 node_modules/
 .env
 backup/
+.DS_Store
+.claude/

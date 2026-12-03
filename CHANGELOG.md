@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1] - 2026-12-02
+### Changed
+- README.md: rewritten with a clearer structure, how to use, quit and update the Mac app, how each AI is connected, and the Normal/Advanced models.
+- docs/screenshot.png: replaced with a capture of the current design.
+- .gitignore: now ignores .DS_Store and .claude/.
+
 ## [0.4.0] - 2026-11-29
 ### Changed
 - public/index.html: chat-focused redesign with a slim header showing the logo and version, AI replies without bubbles, and a floating composer.
