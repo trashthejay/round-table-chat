@@ -1,12 +1,19 @@
 // Core logic: shared transcript + turn orchestration. No HTTP, no I/O except optional persistence.
 const fs = require('fs');
+const path = require('path');
+const { writeAtomic, writeBackup, buildJson, isRestorable } = require('./archive');
 
 const MAX_CONTEXT_CHARS = 24000;
 
 class Room {
   // agents: [{name}], adapters: { [name]: async (prompt, { name, signal, mode }) => string }, onEvent(evt), file (optional)
   // redact(text) => text hides secrets before anything is stored, shown or sent to an agent.
-  constructor({ agents, adapters, onEvent = () => {}, file = null, redact = s => s }) {
+  // redactBytes(buffer) => buffer does the same for a file copied as raw bytes.
+  // app: { version, updated }, recorded in backups.
+  constructor({ agents, adapters, onEvent = () => {}, file = null, redact = s => s, redactBytes = b => b, app = { version: 'unknown', updated: 'unknown' } }) {
+    this.app = app;
+    this.redactBytes = redactBytes;
+    this.loadFailed = false; // true while file holds a transcript we could not read
     this.redact = redact;
     this.abort = null;
     this.agents = agents;
@@ -21,14 +28,14 @@ class Room {
       try {
         this.messages = JSON.parse(fs.readFileSync(file, 'utf8')).map(m => ({ ...m, text: redact(m.text) }));
         this.nextId = this.messages.reduce((m, x) => Math.max(m, x.id), 0) + 1;
-      } catch { /* start fresh on a corrupt file */ }
+      } catch { this.loadFailed = true; /* start fresh on a corrupt file */ }
     }
   }
 
   add(author, role, text) {
     const msg = { id: this.nextId++, author, role, text: this.redact(text), ts: Date.now() };
     this.messages.push(msg);
-    if (this.file) fs.writeFileSync(this.file, JSON.stringify(this.messages, null, 2));
+    this.save(this.messages);
     this.onEvent({ type: 'message', message: msg });
     return msg;
   }
@@ -94,10 +101,41 @@ class Room {
     this.abort?.abort();
   }
 
+  save(messages) {
+    if (!this.file) return;
+    writeAtomic(this.file, JSON.stringify(messages, null, 2));
+    this.loadFailed = false;
+  }
+
   clear() {
+    this.save([]);
     this.messages = [];
-    if (this.file) fs.writeFileSync(this.file, '[]');
     this.onEvent({ type: 'cleared' });
+  }
+
+  // Copies what is about to be replaced into chat-backups/. Returns { name, restorable }, or null if there was nothing.
+  backup() {
+    if (!this.file) return null;
+    const dir = path.join(path.dirname(this.file), 'chat-backups');
+    // An unreadable transcript is copied byte for byte (apart from a secret), since it is not in memory.
+    if (this.loadFailed && fs.existsSync(this.file)) {
+      return { name: writeBackup(dir, this.redactBytes(fs.readFileSync(this.file))), restorable: false };
+    }
+    if (!this.messages.length) return null;
+    const content = buildJson(this.messages, this.app, this.redact);
+    return { name: writeBackup(dir, content), restorable: isRestorable(content, this.redact) };
+  }
+
+  // Replaces the chat with messages already checked by parseArchive. Synchronous, so nothing can interleave.
+  // If the backup or the write fails it throws and the chat stays as it was.
+  restore(messages) {
+    if (this.busy) throw new Error('Room is busy');
+    const backup = this.backup();
+    this.save(messages);
+    this.messages = messages;
+    this.nextId = messages.length + 1;
+    this.onEvent({ type: 'restored', messages });
+    return { count: messages.length, backup: backup?.name ?? null, backupRestorable: backup?.restorable ?? null };
   }
 }
 

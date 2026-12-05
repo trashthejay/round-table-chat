@@ -4,3 +4,7 @@ node_modules/
 backup/
 .DS_Store
 .claude/
+chat-backups/
+transcript.json.tmp
+round-table-chat-*.json
+round-table-chat-*.md

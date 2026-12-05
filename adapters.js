@@ -45,6 +45,14 @@ function redactGeminiKey(s) {
   return key.length >= 8 ? String(s).split(key).join('[key hidden]') : String(s);
 }
 
+// The same for raw bytes: only the key's byte sequence changes, even in a file that is not valid text.
+function redactGeminiKeyBytes(buffer) {
+  const key = readGeminiKey();
+  if (key.length < 8) return buffer;
+  const bytes = Buffer.from(key, 'utf8').toString('latin1'); // latin1 maps every byte to one character and back
+  return Buffer.from(buffer.toString('latin1').split(bytes).join('[key hidden]'), 'latin1');
+}
+
 // Leaves out API agents that have no key. Mock mode keeps every agent.
 function availableAgents(agents, { mock = false } = {}) {
   return agents.filter(a => mock || a.type !== 'gemini-api' || readGeminiKey());
@@ -128,4 +136,4 @@ function mockAdapter(name, log = []) {
   };
 }
 
-module.exports = { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter };
+module.exports = { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, redactGeminiKeyBytes, availableAgents, mockAdapter };

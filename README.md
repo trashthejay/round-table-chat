@@ -127,6 +127,16 @@ Model names can change. Advanced is smarter but slower, and uses your limit fast
 - If an AI fails, a "couldn't answer" notice appears with a **Details** button for the technical message. The others carry on.
 - Your conversations are saved in `transcript.json` in the project folder. Don't share that file.
 
+## Save and restore your chat
+
+- Press **Save** at the top of the page to download a copy of the chat. There are two kinds:
+  - **.md** is a readable copy for reading or sharing. It **cannot** be restored.
+  - **.json** is the copy you can restore later. Files over 10 MB or 10,000 messages cannot be restored, and neither can a chat with an AI name the app does not accept. The app tells you when a copy cannot be restored.
+- Restoring **replaces** the current chat. Before that, the app puts a copy of the current chat in the `chat-backups` folder inside the project folder. These copies are never deleted automatically. If the copy of the current chat could not be restored in the app (for example, it is too big or the saved chat was unreadable), the app says so.
+- Saved files and backups are **not encrypted**. Anyone who can open them can read your chat. Put them only somewhere you trust, for example your own cloud folder, and read a file through before you share it.
+- **Only restore files you made yourself or fully trust**, because the AIs read the restored messages. Claude can act on this computer (Round Table does not restrict its tools), and text in a file could ask it to. Gemini sends the chat history to Google.
+- After updating the app, **quit and open it again** so that saving and restoring work.
+
 ## Troubleshooting
 
 - **"Couldn't answer" or not logged in:** open Terminal and type `claude` or `codex` to sign in again. Press Details on the notice to see why.

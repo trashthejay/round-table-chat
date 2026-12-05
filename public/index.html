@@ -44,6 +44,8 @@
   .logo { width:28px; height:28px; display:inline-block; flex-shrink:0; }
   .logo img { width:100%; height:100%; display:block; }
   #version { font-size:.75rem; color:var(--muted); }
+  .head-actions { display:flex; flex-shrink:0; }
+  .head-actions .btn { padding:0 10px; }
   #mockbadge { font-size:.72rem; font-weight:600; white-space:nowrap; padding:1px 8px; border-radius:999px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
 
   .av { width:26px; height:26px; border-radius:50%; color:#fff; font-size:.75rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--c, #5F6784); border:1.5px solid var(--c, #5F6784); }
@@ -154,9 +156,11 @@
   .notes p { margin:6px 0 0; }
   .gem { color:var(--amber-ink); }
 
-  /* Participants panel: sits above its button, bottom sheet on small screens */
-  #panel { position:fixed; inset:auto; margin:0; left:var(--px,12px); bottom:var(--pb,120px); width:330px; max-width:calc(100vw - 16px); max-height:calc(100dvh - var(--pb,120px) - 8px); overflow-y:auto; scroll-padding-top:62px; padding:0 14px 14px; border-radius:20px; background:var(--surface); color:var(--ink); border:1px solid var(--line2); box-shadow:0 18px 50px rgba(20,25,45,.2); }
-  #panel::backdrop { background:rgba(20,25,45,.12); }
+  /* Dialog sheets: anchored to their button, bottom sheet on small screens */
+  .sheet { position:fixed; inset:auto; margin:0; width:330px; max-width:calc(100vw - 16px); overflow-y:auto; scroll-padding-top:62px; padding:0 14px 14px; border-radius:20px; background:var(--surface); color:var(--ink); border:1px solid var(--line2); box-shadow:0 18px 50px rgba(20,25,45,.2); }
+  .sheet::backdrop { background:rgba(20,25,45,.12); }
+  .sheet.above { left:var(--px,12px); bottom:var(--pb,120px); max-height:calc(100dvh - var(--pb,120px) - 8px); }
+  .sheet.below { top:var(--pt,56px); right:var(--pr,8px); max-height:calc(100dvh - var(--pt,56px) - 8px); }
   .panel-head { position:sticky; top:0; z-index:1; background:var(--surface); display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 0 6px; }
   .panel-head h2 { margin:0; font-size:.9rem; }
   .roster { list-style:none; margin:0; padding:0; }
@@ -182,6 +186,14 @@
   .panel-note { margin:6px 0 0; font-size:.75rem; line-height:1.4; color:var(--muted); }
   .panel-note.gem { color:var(--amber-ink); }
 
+  /* Save or restore */
+  .file-actions { display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px solid var(--line); }
+  .file-actions .btn { padding:8px 14px; text-align:left; }
+  #fstatus { margin:10px 0 0; font-size:.84rem; overflow-wrap:anywhere; }
+  #fstatus:empty { margin:0; }
+  #fstatus.bad { padding:8px 12px; border-radius:12px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
+  #fstatus.bad:empty { padding:0; border:0; }
+
   @media (max-width:600px) {
     header { padding:4px 8px 4px 10px; }
     #log { padding:16px 14px 12px; }
@@ -200,15 +212,15 @@
     .titles { column-gap:6px; }
     header h1 { font-size:.95rem; }
     #mockbadge { padding:1px 6px; }
-    #clear { padding:0 6px; }
+    .head-actions .btn { padding:0 4px; }
     .bar { gap:6px; }
     .actions { gap:6px; }
     .actions .btn { padding:0 10px; }
     #rounds { padding:0 4px; font-size:.76rem; }
   }
   @media (max-width:600px), (max-height:520px) {
-    #panel { left:0; right:0; bottom:0; width:100%; max-width:100%; max-height:88dvh; border-radius:22px 22px 0 0; border-width:1px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
-    #panel::backdrop { background:rgba(20,25,45,.32); }
+    .sheet.sheet { top:auto; left:0; right:0; bottom:0; width:100%; max-width:100%; max-height:88dvh; border-radius:22px 22px 0 0; border-width:1px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+    .sheet.sheet::backdrop { background:rgba(20,25,45,.32); }
   }
 </style>
 </head>
@@ -222,7 +234,10 @@
       <span id="version"></span>
     </div>
   </div>
-  <button type="button" class="btn quiet" id="clear">Clear</button>
+  <div class="head-actions">
+    <button type="button" class="btn quiet" id="save" aria-label="Save or restore this chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="files">Save</button>
+    <button type="button" class="btn quiet" id="clear">Clear</button>
+  </div>
 </header>
 
 <div id="log">
@@ -281,7 +296,7 @@
 <div id="say" class="sr-only" role="status"></div>
 <div id="wait-status" class="sr-only" role="status"></div>
 
-<dialog id="panel" aria-labelledby="ptitle">
+<dialog id="panel" class="sheet above" aria-labelledby="ptitle">
   <div class="panel-head">
     <h2 id="ptitle">Who is at the table</h2>
     <button type="button" class="btn" id="done">Done</button>
@@ -291,12 +306,28 @@
   <p class="panel-note gem" id="panel-gemini-note" hidden></p>
 </dialog>
 
+<dialog id="files" class="sheet below" aria-labelledby="ftitle">
+  <div class="panel-head">
+    <h2 id="ftitle">Save or restore</h2>
+    <button type="button" class="btn" id="fdone">Done</button>
+  </div>
+  <div class="file-actions">
+    <button type="button" class="btn" id="save-md">Save readable copy (.md)</button>
+    <button type="button" class="btn" id="save-json">Save restorable copy (.json)</button>
+    <button type="button" class="btn" id="restore">Restore from a file&hellip;</button>
+    <input type="file" id="restore-file" accept=".json,application/json" hidden>
+  </div>
+  <p class="panel-note" id="restore-why" hidden>You can restore when the AIs have finished answering.</p>
+  <p id="fstatus" role="status"></p>
+  <p class="panel-note">Saved files are not locked or encrypted. Put them only somewhere you trust.</p>
+</dialog>
+
 <script>
 // Known model colors; any other agent falls back to the palette in config order.
 const KNOWN = { Claude:'#2C69D3', Codex:'#1F7A4F', Gemini:'#B4530A', Muse:'#7B3AA6' };
 const PALETTE = ['#b5365a','#457483','#6b5b1f','#3d5a99','#8a4b2d','#2f7a7a'];
-const colors = {};
-let agents = [], pending = [], messages = [], busy = false;
+const colors = Object.create(null); // keyed by author name, which can come from a restored file
+let agents = [], pending = [], messages = [], busy = false, mock = false;
 const typing = new Map(); // name -> when its current turn started
 const pasteTurns = new Set(); // seats whose current turn is a pasted reply: they are not "thinking"
 const openDetails = new Set();
@@ -310,10 +341,10 @@ const EXAMPLES = [
 const TURN_LABELS = { 1:'Turn 1 · everyone answers', 2:'Turn 2 · reacting to each other', 3:'Turn 3 · final thoughts' };
 
 const INITIAL_FIXED = { Claude:'C', Codex:'X', Gemini:'G', Muse:'M' };
-const initials = {};
+const initials = Object.create(null);
 function assignInitials(list) {
   const used = new Set();
-  list.forEach(a => { if (INITIAL_FIXED[a.name]) { initials[a.name] = INITIAL_FIXED[a.name]; used.add(INITIAL_FIXED[a.name]); } });
+  list.forEach(a => { if (Object.hasOwn(INITIAL_FIXED, a.name)) { initials[a.name] = INITIAL_FIXED[a.name]; used.add(INITIAL_FIXED[a.name]); } });
   list.forEach(a => {
     if (initials[a.name]) return;
     const letters = [...a.name.toUpperCase()].filter(c => /\S/.test(c));
@@ -336,7 +367,7 @@ function computeTurns(list) {
     const round = list.slice(i, j).filter(m => m.role === 'agent');
     const authors = new Set(round.map(m => m.author));
     if (authors.size >= 2) {
-      const count = {}, seen = new Set();
+      const count = Object.create(null), seen = new Set();
       round.forEach(m => {
         const k = (count[m.author] = (count[m.author] || 0) + 1);
         if (!seen.has(k) && TURN_LABELS[k]) { seen.add(k); info.set(m.id, k); }
@@ -541,6 +572,7 @@ function updateWaitText() {
 }
 
 function renderTyping() {
+  syncRestore();
   const near = isNearBottom();
   const names = thinkingNames();
   const key = JSON.stringify(names);
@@ -572,7 +604,7 @@ function renderTyping() {
   }, 400);
 }
 
-function setBusy(b) { busy = b; stopping = false; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); }
+function setBusy(b) { busy = b; stopping = false; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); syncRestore(); }
 
 async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -743,39 +775,204 @@ function renderSeat(a, on, savedMode, i) {
   return seat;
 }
 
-// Desktop: anchor the panel above its button (the bottom-sheet styles ignore these values).
+// A modal sheet: focus moves inside, the page behind is inert, and Escape, a backdrop click or Done close it.
+// place() anchors it to its button on large screens (the bottom-sheet styles ignore those values).
+function wireSheet(dialog, opener, done, place) {
+  opener.onclick = () => {
+    place();
+    dialog.showModal();
+    opener.setAttribute('aria-expanded', 'true');
+  };
+  done.onclick = () => dialog.close();
+  dialog.addEventListener('close', () => { opener.setAttribute('aria-expanded', 'false'); opener.focus(); });
+  // Outside click: a press that both starts and ends on the backdrop.
+  const onBackdrop = e => {
+    const r = dialog.getBoundingClientRect();
+    return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
+  let pressedOutside = false;
+  dialog.addEventListener('pointerdown', e => (pressedOutside = onBackdrop(e)));
+  dialog.addEventListener('click', e => { if (pressedOutside && onBackdrop(e)) dialog.close(); pressedOutside = false; });
+  window.addEventListener('resize', () => { if (dialog.open) place(); });
+}
 function placePanel() {
   const r = $('who').getBoundingClientRect();
   const panel = $('panel');
   panel.style.setProperty('--px', Math.max(8, Math.min(r.left, window.innerWidth - 338)) + 'px');
   panel.style.setProperty('--pb', (window.innerHeight - r.top + 8) + 'px');
 }
-$('who').onclick = () => {
-  placePanel();
-  $('panel').showModal(); // modal: focus moves inside, the page behind is inert, Escape closes
-  $('who').setAttribute('aria-expanded', 'true');
-};
-$('done').onclick = () => $('panel').close();
-$('panel').addEventListener('close', () => { $('who').setAttribute('aria-expanded', 'false'); $('who').focus(); });
-// Outside click: a press that both starts and ends on the backdrop.
-const onBackdrop = e => {
-  const r = $('panel').getBoundingClientRect();
-  return e.target === $('panel') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
-};
-let pressedOutside = false;
-$('panel').addEventListener('pointerdown', e => (pressedOutside = onBackdrop(e)));
-$('panel').addEventListener('click', e => { if (pressedOutside && onBackdrop(e)) $('panel').close(); pressedOutside = false; });
-window.addEventListener('resize', () => { if ($('panel').open) placePanel(); });
+function placeFiles() {
+  const r = $('save').getBoundingClientRect();
+  $('files').style.setProperty('--pt', (r.bottom + 6) + 'px');
+  $('files').style.setProperty('--pr', Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 338)) + 'px');
+}
+wireSheet($('panel'), $('who'), $('done'), placePanel);
+wireSheet($('files'), $('save'), $('fdone'), () => { if (!restoring) fileStatus(''); syncRestore(); placeFiles(); });
 new ResizeObserver(() => fitWhoLabel(participantsOn())).observe($('who'));
+
+// Save or restore. These requests report their problems inside the dialog, so they do not use post().
+const MAX_RESTORE_BYTES = 10 * 1024 * 1024;
+const MAX_RESTORE_MESSAGES = 10000;
+let restoring = false;   // a restore is being read, confirmed or sent
+let ownRestore = false;  // this page asked for the next "restored" event, and reports it itself
+const countText = n => `${n} ${n === 1 ? 'message' : 'messages'}`;
+
+function fileStatus(text, bad) {
+  $('fstatus').classList.toggle('bad', !!bad);
+  announce('fstatus', text);
+}
+
+// Another tab may have started the AIs, so waiting seats count as well as this page's own request.
+const roomBusy = () => busy || typing.size > 0 || pending.length > 0;
+function syncRestore() {
+  const off = roomBusy() || restoring;
+  const hadFocus = document.activeElement === $('restore');
+  $('restore').disabled = off;
+  if (off && hadFocus) $('fdone').focus(); // a disabled button cannot keep keyboard focus
+  $('restore-why').hidden = !roomBusy();
+  if (roomBusy()) $('restore').setAttribute('aria-describedby', 'restore-why');
+  else $('restore').removeAttribute('aria-describedby');
+}
+
+async function sendFileRequest(url, body) {
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); }
+  catch (e) { return { status: 0, error: 'Could not reach the app. Check that it is still running. If you have just updated it, quit and reopen the app.' }; }
+  // An app that was already running before an update does not have these addresses.
+  if (r.status === 404) return { status: 404, error: 'Quit and reopen the app to use this.' };
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) return { status: r.status, error: (data && data.error) || `The app could not do that (error ${r.status}).` };
+  if (!data) return { status: r.status, error: 'The app sent a reply that could not be read.' };
+  return { status: r.status, data };
+}
+
+// If the dialog has been closed, say it to screen readers from the page instead.
+function reportFile(text, bad) {
+  fileStatus(text, bad);
+  if (!$('files').open) announce('say', text);
+}
+
+async function saveCopy(format) {
+  if (!messages.length) return reportFile('There is nothing to save yet. Send a message first.', true);
+  fileStatus('Preparing your copy…');
+  const { data, error } = await sendFileRequest('/api/export', JSON.stringify({ format }));
+  if (error) return reportFile(`Could not save. ${error}`, true);
+  if (typeof data.content !== 'string' || !data.filename) return reportFile('Could not save. The app sent an incomplete file.', true);
+  const url = URL.createObjectURL(new Blob([data.content], { type: format === 'json' ? 'application/json' : 'text/markdown' }));
+  const link = el('a');
+  link.href = url;
+  link.download = data.filename;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const recordOnly = format === 'json' && data.restorable === false;
+  reportFile(`Download started: ${data.filename}.${recordOnly ? ' This copy cannot be restored here (for example, it is over 10 MB or 10,000 messages), so keep it as a record only.' : ''}`, recordOnly);
+}
+
+// The obvious checks, so a file that is bound to be refused is not asked about first. The app checks everything.
+function checkFile(raw) {
+  let o;
+  try { o = JSON.parse(raw); } catch (e) { o = null; }
+  if (!o || o.format !== 'round-table-chat') return { problem: 'That file is not a saved chat that can be restored. Choose a restorable copy (.json).' };
+  if (o.formatVersion !== 1) {
+    return { problem: o.formatVersion > 1 ? 'This chat file was made by a newer version of Round Table. Update the app first.' : 'This chat file has an unknown format version.' };
+  }
+  if (!Array.isArray(o.messages)) return { problem: 'This chat file has no list of messages.' };
+  if (!o.messages.length) return { problem: 'This chat file has no messages.' };
+  if (o.messages.length > MAX_RESTORE_MESSAGES) return { problem: 'This chat file has more than 10,000 messages, so it cannot be restored.' };
+  return { count: o.messages.length };
+}
+
+// Asks the app whether the copy it would make of the current chat could be restored. If it cannot say now,
+// the reply to the restore itself still does.
+async function currentChatRestorable() {
+  if (!messages.length) return true;
+  const { data } = await sendFileRequest('/api/export', JSON.stringify({ format: 'json' }));
+  return !(data && data.restorable === false);
+}
+
+async function restoreFrom(file) {
+  if (file.size > MAX_RESTORE_BYTES) return reportFile('That file is larger than 10 MB, so it cannot be restored here.', true);
+  let raw;
+  try { raw = await file.text(); } catch (e) { return reportFile('Could not read that file. Try choosing it again.', true); }
+  const { count: incoming, problem } = checkFile(raw);
+  if (problem) return reportFile(problem, true);
+  const keepable = await currentChatRestorable();
+  if (roomBusy()) return reportFile('The AIs are answering. Try again when they have finished.', true);
+  const question = [
+    `Replace the current chat (${countText(messages.length)}) with ${countText(incoming)} from this file? A copy of the current chat is saved first. Only restore files you trust: the AIs will read them.`,
+    agents.some(a => /claude/i.test(a.name)) ? 'Warning: Claude can act on this computer, and text in the file could ask it to. Only restore files you made yourself or fully trust.' : '',
+    keepable ? '' : 'The copy of the current chat cannot be restored in the app (for example, it is over 10 MB or 10,000 messages), so you could not switch back to it here.',
+    mock ? 'Practice mode shares your real chat.' : '',
+    participantsOn().some(p => p.type === 'gemini-api') ? 'Gemini is on: the restored chat will be sent to Google on its next turn.' : ''
+  ].filter(Boolean).join('\n\n');
+  if (!confirm(question)) return reportFile('Nothing was changed.');
+  fileStatus('Restoring…');
+  ownRestore = true;
+  const { status, data, error } = await sendFileRequest('/api/import', raw);
+  if (error) {
+    ownRestore = false;
+    if (status === 409) return reportFile('The AIs are answering. Try again when they have finished.', true);
+    if (status === 413) return reportFile('That file is too large to restore here.', true);
+    return reportFile(`Could not restore. ${error}`, true);
+  }
+  const recordOnly = !!data.backup && data.backupRestorable === false;
+  const backup = data.backup ? ` Previous chat saved in chat-backups/${data.backup}` : '';
+  const warning = recordOnly ? ' (that copy cannot be restored in the app; keep it as a record)' : '';
+  reportFile(`Chat restored, ${countText(data.count)}.${backup}${warning}`, recordOnly);
+}
+
+$('save-md').onclick = () => saveCopy('md');
+$('save-json').onclick = () => saveCopy('json');
+$('restore').onclick = () => $('restore-file').click();
+$('restore-file').onchange = async () => {
+  const input = $('restore-file'), file = input.files[0];
+  input.value = ''; // so choosing the same file again still counts
+  if (!file || restoring) return;
+  restoring = true; syncRestore();
+  try { await restoreFrom(file); }
+  finally {
+    restoring = false; syncRestore();
+    if ($('files').open) ($('restore').disabled ? $('fdone') : $('restore')).focus();
+  }
+};
+
+// The whole transcript was replaced: the append-only feed starts again from nothing.
+let liveTimer;
+function showRestored(list) {
+  const box = $('msgs');
+  const hadFocus = box.contains(document.activeElement) || $('manual').contains(document.activeElement);
+  clearTimeout(liveTimer);
+  box.setAttribute('aria-live', 'off'); // the old conversation is not read out message by message
+  messages = list.slice();
+  shown.length = 0;
+  box.textContent = '';
+  openDetails.clear();
+  unreadReply = unseenPaste = false;
+  pending = []; typing.clear(); pasteTurns.clear();
+  renderTyping(); showManual();
+  renderMessages(false);
+  if (hadFocus) box.focus({ preventScroll:true });
+  liveTimer = setTimeout(() => box.setAttribute('aria-live', 'polite'), 300);
+  // Said once: by the restore request if this page made it, otherwise here.
+  if (ownRestore) { ownRestore = false; return; }
+  const said = `The chat was restored from a file, ${countText(messages.length)}.`;
+  if ($('files').open) fileStatus(said);
+  else announce('say', said);
+}
 
 async function init() {
   const s = await (await fetch('/api/state')).json();
   agents = s.agents;
   let n = 0;
   assignInitials(agents);
-  agents.forEach(a => (colors[a.name] = KNOWN[a.name] || PALETTE[n++ % PALETTE.length]));
+  agents.forEach(a => (colors[a.name] = Object.hasOwn(KNOWN, a.name) ? KNOWN[a.name] : PALETTE[n++ % PALETTE.length]));
   $('version').textContent = `v${s.version} · updated ${s.updated}`;
-  $('mockbadge').hidden = !s.mock;
+  mock = !!s.mock;
+  $('mockbadge').hidden = !mock;
   $('agents').textContent = '';
   const saved = loadAgentSel();
   const savedModes = loadModeSel();
@@ -807,6 +1004,7 @@ async function init() {
       }
     }
     if (evt.type === 'idle') { setBusy(false); pending = []; typing.clear(); pasteTurns.clear(); renderTyping(); showManual(); }
+    if (evt.type === 'restored') showRestored(evt.messages);
     if (evt.type === 'cleared') { messages = []; openDetails.clear(); unseenPaste = false; renderMessages(true); }
   };
 }

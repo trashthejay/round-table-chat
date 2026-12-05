@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Room } = require('./room');
-const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter } = require('./adapters');
+const { ArchiveError, MB, MAX_BYTES, exportChat, parseArchive } = require('./archive');
+const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, redactGeminiKeyBytes, availableAgents, mockAdapter } = require('./adapters');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 // Version info: single source of truth is package.json (version) and the latest CHANGELOG.md entry (date).
@@ -65,13 +66,31 @@ const room = new Room({
   onEvent: emit,
   file: path.join(__dirname, 'transcript.json'),
   redact: redactGeminiKey,
+  redactBytes: redactGeminiKeyBytes,
+  app: { version: VERSION, updated: UPDATED },
 });
 
-function readBody(req) {
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+// Reads a JSON body of at most `limit` bytes. An oversized one is read to the end but not kept,
+// so the sender can still receive the reply.
+function readBody(req, limit) {
   return new Promise((resolve, reject) => {
-    let s = '';
-    req.on('data', d => { s += d; if (s.length > 1e6) { reject(new Error('too large')); req.destroy(); } });
-    req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(e); } });
+    let chunks = [], size = 0;
+    let tooLarge = Number(req.headers['content-length']) > limit;
+    req.on('data', d => {
+      size += d.length;
+      if (size > limit) tooLarge = true;
+      if (tooLarge) chunks = [];
+      else chunks.push(d);
+    });
+    req.on('error', reject);
+    req.on('end', () => {
+      if (tooLarge) return reject(httpError(413, `That is too large. The limit is ${limit / MB} MB.`));
+      // Decoded once, so a character split between two chunks stays whole.
+      const s = Buffer.concat(chunks).toString('utf8');
+      try { resolve(s ? JSON.parse(s) : {}); } catch { reject(httpError(400, 'That is not valid JSON.')); }
+    });
   });
 }
 
@@ -109,7 +128,21 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST') {
       // Require JSON content type: forces a CORS preflight, so other websites can't trigger this local server.
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'json only' });
-      const body = await readBody(req);
+      const body = await readBody(req, req.url === '/api/import' ? MAX_BYTES : MB);
+      if (req.url === '/api/import') {
+        const messages = parseArchive(body, redactGeminiKey);
+        // Checked after the body has arrived: a request may have started in the meantime.
+        if (room.busy) return json(res, 409, { error: 'The room is busy. Wait for the replies or press Stop, then try again.' });
+        try {
+          return json(res, 200, { ok: true, ...room.restore(messages) });
+        } catch (e) {
+          return json(res, 500, { error: `Could not save the files needed to restore, so your chat was not changed (${e.code || 'write error'}).` });
+        }
+      }
+      if (!body || typeof body !== 'object') return json(res, 400, { error: 'invalid request' });
+      if (req.url === '/api/export') {
+        return json(res, 200, exportChat(body.format, room.messages, room.app, redactGeminiKey));
+      }
       if (req.url === '/api/ask') {
         let names = (Array.isArray(body.agents) ? body.agents : []).filter(n => Object.hasOwn(adapters, n));
         const text = String(body.text || '').trim();
@@ -152,7 +185,7 @@ const server = http.createServer(async (req, res) => {
     }
     json(res, 404, { error: 'not found' });
   } catch (e) {
-    json(res, 500, { error: e.message });
+    json(res, e instanceof ArchiveError ? 400 : e.status || 500, { error: e.message });
   }
 });
 

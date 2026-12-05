@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0] - 2026-12-05
+### Added
+- public/index.html: a Save button in the header opens "Save or restore".
+- archive.js, server.js, public/index.html: save a readable copy of the chat (.md) or a restorable copy (.json).
+- room.js, server.js, public/index.html: restore a chat from a .json copy. It replaces the current chat, after saving a copy of it in the chat-backups folder.
+- public/index.html: warnings that saved files are not encrypted and to restore only files you trust, plus notes when a copy cannot be restored.
+- README.md: a new section on saving and restoring your chat.
+- test.js: tests for saving, restoring and the fixes below.
+
+### Changed
+- .gitignore: now ignores chat-backups, saved chat copies and the temporary chat file.
+
+### Fixed
+- server.js: characters that take more than one byte, such as Korean text or emoji, are no longer garbled when a request arrives in pieces.
+- room.js, archive.js: the chat file is now written through a temporary file, so a failed write no longer leaves it half-written.
+- server.js: a request that is too large now gets a clear error instead of a dropped connection.
+
 ## [0.5.0] - 2026-12-05
 ### Added
 - public/index.html: the first screen shows which AIs are switched on, or says that none is.
