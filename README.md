@@ -4,7 +4,7 @@ One chat window where up to four AIs read each other's replies.
 
 ![Round Table Chat in demo mode](docs/screenshot.png)
 
-*Demo mode with fake replies*
+*Demo mode with fake replies (the app shows a "Practice mode" label)*
 
 ## What it is
 
@@ -48,7 +48,7 @@ This is information, not legal advice. Terms change. Checked December 2026.
 
 ## Demo mode
 
-Want to look around first? In Terminal, inside the project folder, type `npm run demo` (or `node server.js --mock`). All four seats answer with fake text, a **MOCK MODE** badge shows, and no accounts are needed. Press Ctrl+C to stop.
+Want to look around first? In Terminal, inside the project folder, type `npm run demo` (or `node server.js --mock`). All four seats answer with fake text, a **Practice mode** label shows, and no accounts are needed. Press Ctrl+C to stop.
 
 **Important:** demo mode uses the same `transcript.json` file as the real app, so it can show your earlier chats or overwrite them. Typing `PORT=3811 npm run demo` only changes the port (the number at the end of the address). It does **not** keep the chats separate, because demo mode still uses the same `transcript.json`.
 
@@ -121,7 +121,7 @@ Model names can change. Advanced is smarter but slower, and uses your limit fast
 - On the empty screen, click an example question to try it.
 - **Enter** sends. **Shift+Enter** starts a new line.
 - The **How many turns?** menu has three options: "Everyone answers once", "Answer, then react to each other", and "Answer, react, then react again".
-- Each reply has a **Copy** button.
+- Each reply has a **Copy** button at the top.
 - **Stop** cancels the turns that haven't started yet.
 - **Clear** wipes the conversation, after asking you to confirm.
 - If an AI fails, a "couldn't answer" notice appears with a **Details** button for the technical message. The others carry on.

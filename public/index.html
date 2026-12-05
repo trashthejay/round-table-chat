@@ -38,11 +38,13 @@
 
   /* Header */
   header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 8px 4px 14px; flex-shrink:0; }
-  .brand { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; min-width:0; }
+  .brand { display:flex; align-items:center; gap:10px; min-width:0; }
+  .titles { display:flex; align-items:center; flex-wrap:wrap; column-gap:10px; min-width:0; }
+  header h1 { margin:0; font-size:1rem; line-height:1.35; white-space:nowrap; }
   .logo { width:28px; height:28px; display:inline-block; flex-shrink:0; }
   .logo img { width:100%; height:100%; display:block; }
   #version { font-size:.75rem; color:var(--muted); }
-  #mockbadge { font-size:.68rem; font-weight:700; letter-spacing:.04em; padding:1px 8px; border-radius:999px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
+  #mockbadge { font-size:.72rem; font-weight:600; white-space:nowrap; padding:1px 8px; border-radius:999px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
 
   .av { width:26px; height:26px; border-radius:50%; color:#fff; font-size:.75rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--c, #5F6784); border:1.5px solid var(--c, #5F6784); }
 
@@ -55,6 +57,9 @@
   #msgs:has(.empty) { flex:1; }
   .empty h2 { margin:0 0 8px; font-size:1.2rem; }
   .empty p { margin:0 0 22px; font-size:.92rem; color:var(--ink2); }
+  .empty-avs { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; min-height:34px; margin-bottom:14px; font-size:.82rem; color:var(--muted); }
+  .empty-avs .av { width:34px; height:34px; font-size:.9rem; }
+  .empty-avs .av.off { background:transparent; color:var(--muted); border:1.5px dashed var(--muted); }
   .examples { display:flex; flex-direction:column; gap:9px; }
   .example { min-height:44px; padding:12px 16px; border-radius:14px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow-xs); text-align:left; font-size:.88rem; font-weight:500; transition:border-color .14s, transform .12s; }
   .example:hover:not(:disabled) { border-color:var(--line2); transform:translateY(-1px); }
@@ -65,11 +70,20 @@
   .turn { display:flex; align-items:center; gap:12px; margin:18px 0 6px; font-size:.75rem; font-weight:600; color:var(--muted); text-align:center; }
   .turn::before, .turn::after { content:""; flex:1; height:1px; background:var(--line); }
 
-  .row-agent { display:grid; grid-template-columns:26px minmax(0,1fr); column-gap:12px; margin-top:12px; }
-  .row-agent.grouped { margin-top:6px; }
-  .reply { min-width:0; display:flex; flex-direction:column; align-items:flex-start; }
-  .reply .name { font-size:.82rem; font-weight:700; line-height:26px; color:var(--c); }
-  .reply .text { align-self:stretch; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .row-agent { display:grid; grid-template-columns:26px minmax(0,1fr); column-gap:12px; margin-top:6px; }
+  .row-agent.grouped { margin-top:2px; }
+  .row-agent > .av { margin-top:9px; }
+  .row-agent.grouped > .av { visibility:hidden; }
+  /* Name and Copy share the first line; the text sits under them. */
+  .reply { position:relative; min-width:0; display:grid; grid-template-columns:fit-content(calc(100% - 88px)) minmax(0,1fr); grid-template-rows:auto auto; column-gap:4px; }
+  .reply .name { grid-column:1; grid-row:1; align-self:center; min-width:0; overflow-wrap:anywhere; font-size:.82rem; font-weight:700; line-height:1.3; color:var(--c); }
+  .reply .text { grid-column:1 / -1; grid-row:2; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .row-agent:not(.grouped) .speaker { display:none; }
+  /* Grouped replies have no visible name: Copy keeps a fixed column at the top right. */
+  .row-agent.grouped .reply { grid-template-columns:minmax(0,1fr) 60px; grid-template-rows:auto; }
+  .row-agent.grouped .name { display:none; }
+  .row-agent.grouped .text { grid-column:1; grid-row:1; padding-top:11px; }
+  .row-agent.grouped .copy { grid-column:2; align-self:start; justify-self:stretch; padding:0 2px; line-height:1.2; }
   .reply .text.md { white-space:normal; }
   .md-p { white-space:pre-wrap; overflow-wrap:anywhere; }
   .md-h { font-size:1rem; margin:6px 0 2px; overflow-wrap:anywhere; }
@@ -78,15 +92,17 @@
   .md li { margin:2px 0; overflow-wrap:anywhere; padding-left:2px; }
   .md-p + ul, .md-p + ol, ul + .md-p, ol + .md-p { margin-top:4px; }
   .md code { font:.84em ui-monospace,SFMono-Regular,Menlo,monospace; background:rgba(127,127,127,.16); padding:1px 5px; border-radius:5px; overflow-wrap:anywhere; }
-  .copy { min-height:44px; min-width:44px; margin:0 0 -8px -10px; padding:0 10px; border:0; border-radius:10px; background:transparent; font-size:.75rem; font-weight:600; color:var(--muted); }
+  .copy { grid-column:2; grid-row:1; justify-self:start; align-self:center; min-height:44px; min-width:44px; margin:0; padding:0 10px; border:0; border-radius:10px; background:transparent; font-size:.75rem; font-weight:600; color:var(--muted); }
   .copy:hover { background:var(--subtle); color:var(--ink); }
 
   .typing { display:flex; align-items:center; gap:12px; margin-top:14px; font-size:.85rem; color:var(--ink2); }
+  .typing .stack .av { box-shadow:0 0 0 2px var(--bg); }
   .typing .say { display:inline-flex; align-items:center; gap:10px; min-width:0; }
   .dots { display:inline-flex; gap:4px; flex-shrink:0; }
   .dots i { width:6px; height:6px; border-radius:50%; background:currentColor; animation:bounce 1.2s infinite ease-in-out; }
   .dots i:nth-child(2) { animation-delay:.16s; } .dots i:nth-child(3) { animation-delay:.32s; }
   @keyframes bounce { 0%,60%,100% { transform:translateY(0); opacity:.4; } 30% { transform:translateY(-3px); opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .dots i { animation:none; opacity:.7; } }
 
   /* Friendly failure notice */
   .notice { align-self:center; width:100%; max-width:560px; margin-top:14px; padding:10px 16px 12px; border-radius:16px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); font-size:.86rem; overflow-wrap:anywhere; }
@@ -96,24 +112,26 @@
   .notice .details-btn:hover { background:rgba(180,83,10,.1); }
   .notice pre { margin:9px 0 0; padding:8px 10px; border-radius:8px; background:rgba(0,0,0,.06); font:.76rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:200px; overflow:auto; }
 
-  /* Muse paste card */
-  #manual { margin-top:16px; padding:16px; border-radius:16px; background:#F6F0FA; border:1.5px solid #7B3AA6; box-shadow:var(--shadow-sm); }
-  #manual h3 { margin:0; font-size:.95rem; }
+  /* Paste card. --c is the colour of the seat being asked (all seat colours reach 4.5:1 against white). */
+  #manual { --c:#5F6784; margin-top:16px; padding:16px; border-radius:16px; background:var(--surface); background:color-mix(in srgb, var(--c) 6%, #fff); border:1.5px solid var(--c); box-shadow:var(--shadow-sm); }
+  #manual :focus-visible { outline-color:var(--c); }
+  #manual h3 { margin:0; font-size:.95rem; overflow-wrap:anywhere; }
   #manual .lead { margin:4px 0 0; font-size:.84rem; color:var(--ink2); }
   #manual ol { margin:12px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px; counter-reset:step; }
   #manual li { counter-increment:step; display:flex; flex-direction:column; gap:6px; font-size:.84rem; }
   #manual li > .step-label { display:flex; align-items:center; gap:8px; font-weight:600; }
-  #manual li > .step-label::before { content:counter(step); width:22px; height:22px; border-radius:50%; background:#7B3AA6; color:#fff; font-size:.75rem; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
-  #manual textarea { width:100%; border-radius:10px; border:1px solid rgba(123,58,166,.45); background:var(--surface); padding:9px 12px; resize:vertical; }
+  #manual li > .step-label::before { content:counter(step); width:22px; height:22px; border-radius:50%; background:var(--c); color:#fff; font-size:.75rem; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+  #manual textarea { width:100%; border-radius:10px; border:1px solid var(--c); background:var(--surface); padding:9px 12px; resize:vertical; }
   #mprompt { height:84px; font:.78rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--ink2); }
   #mreply { min-height:76px; font-size:1rem; }
   .btn-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  #manual .btn { align-self:flex-start; border-color:rgba(123,58,166,.5); font-size:.82rem; }
-  #manual .btn.primary { background:#7B3AA6; border-color:#7B3AA6; }
-  #manual .btn.primary:hover { background:#68308c; }
+  #manual .btn { align-self:flex-start; border-color:var(--c); font-size:.82rem; }
+  #manual .btn.primary { background:var(--c); border-color:var(--c); }
+  #manual .btn.primary:hover:not(:disabled) { background:var(--c); filter:brightness(.88); }
 
   /* Composer */
-  .composer-wrap { flex-shrink:0; padding:0 24px 12px; }
+  .composer-wrap { position:relative; flex-shrink:0; padding:0 24px 12px; }
+  #jump { position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); z-index:2; border-radius:999px; white-space:nowrap; box-shadow:var(--shadow-sm), 0 6px 18px rgba(20,25,45,.14); }
   .composer { max-width:760px; margin:0 auto; padding:8px; border-radius:24px; border:1px solid var(--line2); background:var(--surface); box-shadow:0 10px 30px rgba(20,25,45,.10), 0 2px 6px rgba(20,25,45,.05); }
   .composer:has(#input:focus-visible) { border-color:var(--focus); box-shadow:0 0 0 1px var(--focus), 0 10px 30px rgba(20,25,45,.10); }
   #input:focus-visible { outline:none; }
@@ -177,6 +195,12 @@
     #rounds { flex:1 0 100%; width:100%; }
   }
   @media (max-width:340px) {
+    header { gap:4px; }
+    .brand { gap:8px; }
+    .titles { column-gap:6px; }
+    header h1 { font-size:.95rem; }
+    #mockbadge { padding:1px 6px; }
+    #clear { padding:0 6px; }
     .bar { gap:6px; }
     .actions { gap:6px; }
     .actions .btn { padding:0 10px; }
@@ -192,18 +216,23 @@
 <header>
   <div class="brand">
     <span class="logo" aria-hidden="true"><img alt="" width="28" height="28" src="data:image/png;base64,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"></span>
-    <h1 class="sr-only">Round Table Chat</h1>
-    <span id="version"></span>
-    <span id="mockbadge" hidden>MOCK MODE</span>
+    <div class="titles">
+      <h1>Round Table<span class="sr-only"> Chat</span></h1>
+      <span id="mockbadge" hidden>Practice mode</span>
+      <span id="version"></span>
+    </div>
   </div>
   <button type="button" class="btn quiet" id="clear">Clear</button>
 </header>
 
 <div id="log">
   <div class="feed">
-    <div id="msgs" role="log" aria-live="polite" aria-label="Conversation"></div>
-    <div id="typing" class="typing" hidden></div>
-    <section id="manual" hidden aria-labelledby="mtitle">
+    <div id="msgs" role="log" aria-live="polite" aria-label="Conversation" tabindex="-1"></div>
+    <div id="typing" class="typing" hidden>
+      <span class="stack" id="typing-stack" aria-hidden="true"></span>
+      <span class="say"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="typing-text"></span></span>
+    </div>
+    <section id="manual" hidden aria-labelledby="mtitle" tabindex="-1">
       <h3 id="mtitle">Paste a reply for <span id="mname"></span></h3>
       <p class="lead"><span id="mname2"></span> is waiting for your reply. The room pauses until you paste it or skip.</p>
       <ol>
@@ -219,7 +248,7 @@
         <li>
           <span class="step-label">Send it to the room, or skip</span>
           <div class="btn-row">
-            <button type="button" class="btn primary" id="msubmit">Send reply to room</button>
+            <button type="button" class="btn primary" id="msubmit" disabled>Send reply to room</button>
             <button type="button" class="btn" id="mskip">Skip</button>
           </div>
         </li>
@@ -229,9 +258,10 @@
 </div>
 
 <div class="composer-wrap">
+  <button type="button" class="btn" id="jump" hidden>New replies <span aria-hidden="true">&#8595;</span></button>
   <div class="composer">
     <label for="input" class="sr-only">Ask the room</label>
-    <textarea id="input" rows="2" placeholder="Ask the table. @Name asks one AI." aria-describedby="enter-hint"></textarea>
+    <textarea id="input" rows="2" placeholder="Ask the table" aria-describedby="enter-hint"></textarea>
     <div class="bar">
       <button type="button" id="who" aria-haspopup="dialog" aria-expanded="false" aria-controls="panel"><span class="stack" id="who-stack" aria-hidden="true"></span><span id="who-names">Participants</span><span class="caret" aria-hidden="true">&#9652;</span></button>
       <select id="rounds" aria-label="How many turns?"><option value="1" selected>Everyone answers once</option><option value="2">Answer, then react to each other</option><option value="3">Answer, react, then react again</option></select>
@@ -248,6 +278,9 @@
   </div>
 </div>
 
+<div id="say" class="sr-only" role="status"></div>
+<div id="wait-status" class="sr-only" role="status"></div>
+
 <dialog id="panel" aria-labelledby="ptitle">
   <div class="panel-head">
     <h2 id="ptitle">Who is at the table</h2>
@@ -260,11 +293,12 @@
 
 <script>
 // Known model colors; any other agent falls back to the palette in config order.
-const KNOWN = { Claude:'#2F6FDD', Codex:'#1F7A4F', Gemini:'#B4530A', Muse:'#7B3AA6' };
-const PALETTE = ['#b5365a','#4a7c8c','#6b5b1f','#3d5a99','#8a4b2d','#2f7a7a'];
+const KNOWN = { Claude:'#2C69D3', Codex:'#1F7A4F', Gemini:'#B4530A', Muse:'#7B3AA6' };
+const PALETTE = ['#b5365a','#457483','#6b5b1f','#3d5a99','#8a4b2d','#2f7a7a'];
 const colors = {};
 let agents = [], pending = [], messages = [], busy = false;
-const typing = new Set();
+const typing = new Map(); // name -> when its current turn started
+const pasteTurns = new Set(); // seats whose current turn is a pasted reply: they are not "thinking"
 const openDetails = new Set();
 const $ = id => document.getElementById(id);
 
@@ -368,74 +402,177 @@ function renderFailure(m) {
   return box;
 }
 
-function renderAgent(m, grouped) {
-  const row = el('div', 'row-agent' + (grouped ? ' grouped' : ''));
+// Screen reader messages. The region is emptied first, so the same words are read again next time.
+const announceTimers = new Map();
+function announce(id, text) {
+  const region = $(id);
+  clearTimeout(announceTimers.get(id));
+  region.textContent = '';
+  announceTimers.set(id, setTimeout(() => (region.textContent = text), 100));
+}
+
+function renderAgent(m) {
+  const row = el('div', 'row-agent');
   row.style.setProperty('--c', colorOf(m.author));
-  row.append(grouped ? el('span') : avatar(m.author));
+  row.append(avatar(m.author));
+  // Grouped and ungrouped rows have the same elements; the "grouped" class alone decides what shows.
   const b = el('div', 'reply');
-  if (!grouped) b.append(el('div', 'name', m.author));
-  else b.append(el('span', 'sr-only', `${m.author}: `));
+  b.append(el('div', 'name', m.author), el('span', 'speaker sr-only', `${m.author}: `));
   const body = el('div', 'text md'); body.innerHTML = renderMarkdownLite(m.text); // output is fully escaped by renderMarkdownLite
   b.append(body);
   const copy = el('button', 'copy', 'Copy');
   copy.type = 'button';
   copy.setAttribute('aria-label', `Copy ${m.author}'s message`);
+  let reset;
   copy.onclick = async () => {
-    try { await navigator.clipboard.writeText(m.text); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Copy failed'; }
-    setTimeout(() => (copy.textContent = 'Copy'), 1500);
+    let ok = true;
+    try { await navigator.clipboard.writeText(m.text); } catch (e) { ok = false; }
+    copy.textContent = ok ? 'Copied' : 'Copy failed';
+    announce('say', ok ? `Copied ${m.author}'s message` : `Copy failed for ${m.author}'s message`);
+    clearTimeout(reset);
+    reset = setTimeout(() => (copy.textContent = 'Copy'), 1500);
   };
   b.append(copy);
   row.append(b);
   return row;
 }
 
-function renderMessages() {
-  const box = $('msgs');
-  const log = $('log');
-  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+// Faces of the switched-on seats on the empty screen. Decorative: the participants button says who is on.
+function fillEmptyAvatars(box) {
+  const on = participantsOn();
   box.textContent = '';
+  if (on.length) on.forEach(p => box.append(avatar(p.name)));
+  else box.append(el('span', 'av off', '!'), el('span', null, 'No AI is on'));
+}
+
+function renderEmpty() {
+  const e = el('div', 'empty');
+  const faces = el('div', 'empty-avs'); faces.setAttribute('aria-hidden', 'true');
+  fillEmptyAvatars(faces);
+  e.append(faces, el('h2', null, 'Ask once. Everyone at the table answers.'), el('p', null, 'Use the button under the message box to turn AIs on or off. To let them react to each other, pick more turns. Or try one of these.'));
+  const list = el('div', 'examples');
+  EXAMPLES.forEach(t => {
+    const b = el('button', 'example', t); b.type = 'button';
+    b.disabled = busy;
+    b.onclick = () => { $('input').value = t; autoGrow(); send(); };
+    list.append(b);
+  });
+  e.append(list);
+  return e;
+}
+
+function renderUser(m) {
+  const r = el('div', 'row-user'), u = el('div', 'bubble-user');
+  u.append(el('span', 'sr-only', 'You: '), m.text);
+  r.append(u);
+  return r;
+}
+
+// Scrolling: follow the conversation only for a reader who is already near the bottom.
+let unreadReply = false, unseenPaste = false;
+const fromBottom = () => { const l = $('log'); return l.scrollHeight - l.scrollTop - l.clientHeight; };
+const isNearBottom = () => fromBottom() < 120;
+function scrollToEnd() { const l = $('log'); l.scrollTop = l.scrollHeight; }
+function syncJump() {
+  if (fromBottom() <= 24) unreadReply = unseenPaste = false;
+  $('jump').hidden = !(unreadReply || unseenPaste);
+}
+
+// The feed is only ever added to. shown[i] is what is on screen for messages[i]: { node, divider }.
+const shown = [];
+// live: a change while the page is open (follow politely, fade in). Otherwise it is the first draw.
+function renderMessages(live) {
+  const box = $('msgs');
   if (!messages.length) {
-    const e = el('div', 'empty');
-    e.append(el('h2', null, 'Ask the table anything'), el('p', null, 'Everyone who is on (see the button below) answers at the same time, then they can react to each other. Try one of these to start.'));
-    const list = el('div', 'examples');
-    EXAMPLES.forEach(t => {
-      const b = el('button', 'example', t); b.type = 'button';
-      b.disabled = busy;
-      b.onclick = () => { $('input').value = t; autoGrow(); send(); };
-      list.append(b);
-    });
-    e.append(list);
-    box.append(e);
+    shown.length = 0;
+    unreadReply = false;
+    if (!box.querySelector('.empty')) { box.textContent = ''; box.append(renderEmpty()); }
+    syncJump();
     return;
   }
+  const near = isNearBottom();
+  box.querySelector('.empty')?.remove();
   const turns = computeTurns(messages);
+  const added = [];
   let prev = null;
-  messages.forEach(m => {
-    if (m.role === 'user') {
-      const r = el('div', 'row-user'), u = el('div', 'bubble-user'); u.append(el('span', 'sr-only', 'You: '), m.text); r.append(u); box.append(r); prev = null; return;
+  messages.forEach((m, i) => {
+    let item = shown[i];
+    if (!item) {
+      item = shown[i] = { node: m.role === 'user' ? renderUser(m) : m.role === 'system' ? renderFailure(m) : renderAgent(m), divider: null };
+      box.append(item.node);
+      added.push({ m, node: item.node });
     }
-    if (m.role === 'system') { box.append(renderFailure(m)); prev = null; return; }
-    if (turns.has(m.id)) { const d = el('div', 'turn'); d.append(el('span', null, TURN_LABELS[turns.get(m.id)])); box.append(d); prev = null; }
-    box.append(renderAgent(m, prev === m.author));
+    if (m.role !== 'agent') { prev = null; return; }
+    // A second author joining a round adds dividers before earlier replies, which can also ungroup them.
+    if (turns.has(m.id)) {
+      if (!item.divider) {
+        item.divider = el('div', 'turn');
+        item.divider.append(el('span', null, TURN_LABELS[turns.get(m.id)]));
+        box.insertBefore(item.divider, item.node);
+      }
+      prev = null;
+    }
+    item.node.classList.toggle('grouped', prev === m.author);
     prev = m.author;
   });
-  if (nearBottom || messages[messages.length - 1].role === 'user') log.scrollTop = log.scrollHeight;
+  if (!live) scrollToEnd();
+  else if (added.length) {
+    if (near || added.some(x => x.m.role === 'user')) scrollToEnd();
+    else unreadReply = true;
+    // Web Animations leaves no trace in the DOM, so a live feed matches a reloaded one.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) added.forEach(x => x.node.animate([{ opacity:0 }, { opacity:1 }], { duration:220, easing:'ease-out' }));
+  }
+  syncJump();
+}
+
+// Waiting line. The room says "typing" for paste seats too, just before it asks for the paste.
+const thinkingNames = () => [...typing.keys()].filter(n => !pasteTurns.has(n));
+const joinNames = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+const thinkingPhrase = names => `${joinNames(names)} ${names.length > 1 ? 'are' : 'is'} thinking`;
+let waitTimer = null, waitAnnounce = null, shownWaiting = '', saidWaiting = '';
+let stopping = false; // Stop was pressed; a slow seat can stay "typing" until the room is idle
+
+function updateWaitText() {
+  const names = thinkingNames();
+  if (!names.length) return;
+  if (stopping) { $('typing-text').textContent = 'Stopping…'; return; }
+  const secs = Math.max(0, Math.floor((Date.now() - Math.min(...names.map(n => typing.get(n)))) / 1000));
+  $('typing-text').textContent = `${thinkingPhrase(names)} (${secs}s)${secs >= 30 ? '. You can press Stop.' : ''}`;
 }
 
 function renderTyping() {
-  const t = $('typing');
-  if (!typing.size) { t.hidden = true; t.textContent = ''; return; }
-  const names = [...typing];
-  t.textContent = '';
-  t.hidden = false;
-  const b = el('span', 'say');
-  const dots = el('span', 'dots'); dots.setAttribute('aria-hidden', 'true'); dots.append(el('i'), el('i'), el('i'));
-  b.append(dots, el('span', null, `${names.join(', ')} ${names.length > 1 ? 'are' : 'is'} thinking`));
-  t.append(avatar(names[0]), b);
-  const log = $('log'); log.scrollTop = log.scrollHeight;
+  const near = isNearBottom();
+  const names = thinkingNames();
+  const key = JSON.stringify(names);
+  if (key !== shownWaiting) {
+    shownWaiting = key;
+    $('typing-stack').textContent = '';
+    names.forEach(n => $('typing-stack').append(avatar(n)));
+  }
+  $('typing').hidden = !names.length;
+  if (names.length) {
+    updateWaitText();
+    if (!waitTimer) waitTimer = setInterval(updateWaitText, 1000);
+  } else {
+    clearInterval(waitTimer);
+    waitTimer = null;
+    $('typing-text').textContent = '';
+  }
+  if (near && messages.length) scrollToEnd();
+  syncJump();
+  // Said only when who is waiting changes, after a short pause so a paste seat is never named by mistake.
+  clearTimeout(waitAnnounce);
+  waitAnnounce = setTimeout(() => {
+    const now = thinkingNames();
+    const halting = stopping && now.length > 0;
+    const said = JSON.stringify(halting ? 'stopping' : [...now].sort());
+    if (said === saidWaiting) return;
+    saidWaiting = said;
+    $('wait-status').textContent = halting ? 'Stopping…' : now.length ? thinkingPhrase(now) : '';
+  }, 400);
 }
 
-function setBusy(b) { busy = b; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); }
+function setBusy(b) { busy = b; stopping = false; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); }
 
 async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -444,13 +581,20 @@ async function post(url, body) {
   return j;
 }
 
+let shownPasteId = null; // the request the paste card is currently filled for
+function syncPasteSend() { $('msubmit').disabled = !$('mreply').value.trim(); }
+
 function showManual() {
   const p = pending[0];
   $('manual').hidden = !p;
-  if (p) {
-    $('mname').textContent = p.name; $('mname2').textContent = p.name;
-    $('mprompt').value = p.prompt; $('mreply').value = '';
-  }
+  if (!p) { shownPasteId = null; unseenPaste = false; syncJump(); return; }
+  if (p.id === shownPasteId) return; // same request: keep what has been typed
+  shownPasteId = p.id;
+  $('manual').style.setProperty('--c', colorOf(p.name));
+  $('mname').textContent = p.name; $('mname2').textContent = p.name;
+  $('mprompt').value = p.prompt; $('mreply').value = '';
+  syncPasteSend();
+  announce('say', `${p.name} is waiting for a pasted reply. The paste card is below the conversation.`);
 }
 
 // Participants: the panel's switches and radios are the state; the button and notes mirror it.
@@ -502,6 +646,10 @@ function syncParticipants() {
   if (on.length) on.slice(0, 4).forEach(p => stack.append(avatar(p.name)));
   else stack.append(el('span', 'av', '!'));
   fitWhoLabel(on);
+  $('input').placeholder = on.length ? `Ask the table, or @${on[0].name} for one AI` : 'Ask the table';
+  // Only the faces change; the empty screen itself is drawn by renderMessages once messages are loaded.
+  const faces = document.querySelector('#msgs .empty-avs');
+  if (faces) fillEmptyAvatars(faces);
   $('mode-note').hidden = !on.some(p => p.adv);
   // Privacy note, shown whenever a Gemini API seat is on.
   const gemini = on.some(p => p.type === 'gemini-api');
@@ -641,17 +789,25 @@ async function init() {
   $('panel-mode-note').hidden = !(hasModes || manual.length);
   syncParticipants();
   messages = s.messages.slice();
-  renderMessages();
+  renderMessages(false);
   setBusy(s.busy);
 
   const es = new EventSource('/events');
   es.onmessage = e => {
     const evt = JSON.parse(e.data);
-    if (evt.type === 'message') { messages.push(evt.message); renderMessages(); }
-    if (evt.type === 'typing') { evt.on ? typing.add(evt.name) : typing.delete(evt.name); renderTyping(); }
-    if (evt.type === 'manual') { pending.push(evt); showManual(); if (pending.length === 1) $('log').scrollTop = $('log').scrollHeight; }
-    if (evt.type === 'idle') { setBusy(false); pending = []; typing.clear(); renderTyping(); showManual(); renderMessages(); }
-    if (evt.type === 'cleared') { messages = []; openDetails.clear(); renderMessages(); }
+    if (evt.type === 'message') { messages.push(evt.message); renderMessages(true); }
+    if (evt.type === 'typing') { pasteTurns.delete(evt.name); evt.on ? typing.set(evt.name, Date.now()) : typing.delete(evt.name); renderTyping(); }
+    if (evt.type === 'manual') {
+      const near = isNearBottom();
+      pending.push(evt); pasteTurns.add(evt.name); renderTyping(); showManual();
+      if (pending.length === 1) { // the card has just appeared
+        if (near) scrollToEnd();
+        else if ($('manual').getBoundingClientRect().top > $('log').getBoundingClientRect().bottom - 44) unseenPaste = true;
+        syncJump();
+      }
+    }
+    if (evt.type === 'idle') { setBusy(false); pending = []; typing.clear(); pasteTurns.clear(); renderTyping(); showManual(); }
+    if (evt.type === 'cleared') { messages = []; openDetails.clear(); unseenPaste = false; renderMessages(true); }
   };
 }
 
@@ -673,16 +829,61 @@ $('input').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
   if (e.shiftKey && !(e.metaKey || e.ctrlKey)) return; // Shift+Enter: newline
   e.preventDefault();
-  if (!$('send').disabled) send();
+  if (!e.repeat && !$('send').disabled) send(); // a held Enter may have started on the paste card
 });
-$('stop').onclick = () => post('/api/stop');
-$('clear').onclick = () => confirm('Clear the whole transcript?') && post('/api/clear');
-$('mcopy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('mprompt').value); $('mcopy').textContent = 'Copied'; } catch (e) { $('mprompt').select(); $('mcopy').textContent = 'Press Ctrl/Cmd+C'; }
-  setTimeout(() => ($('mcopy').textContent = 'Copy prompt'), 1500);
+$('stop').onclick = async () => {
+  stopping = true; renderTyping();
+  let r = {};
+  try { r = await post('/api/stop'); } catch (e) { alert('Could not reach the server.'); }
+  if (!r.ok) { stopping = false; renderTyping(); }
 };
-$('msubmit').onclick = async () => { const p = pending.shift(); if (!p) return; const text = $('mreply').value; showManual(); await post('/api/manual', { id: p.id, text }); };
-$('mskip').onclick = async () => { const p = pending.shift(); if (!p) return; showManual(); await post('/api/manual', { id: p.id, text: '' }); };
+$('clear').onclick = () => confirm('Clear the whole transcript?') && post('/api/clear');
+let mcopyReset;
+$('mcopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('mprompt').value);
+    $('mcopy').textContent = 'Copied';
+    announce('say', 'Prompt copied');
+  } catch (e) {
+    $('mprompt').select();
+    $('mcopy').textContent = 'Press Ctrl/Cmd+C';
+    announce('say', 'Copy failed. The prompt is selected: press Control or Command and C.');
+  }
+  clearTimeout(mcopyReset);
+  mcopyReset = setTimeout(() => ($('mcopy').textContent = 'Copy prompt'), 1500);
+};
+$('log').addEventListener('scroll', syncJump, { passive:true });
+new ResizeObserver(syncJump).observe($('log'));
+$('jump').onclick = () => {
+  const log = $('log'), card = $('manual'), toPaste = unseenPaste && !card.hidden;
+  // A card taller than the view is shown from its top; otherwise go to the end.
+  if (toPaste && card.offsetHeight + parseFloat(getComputedStyle(log).paddingBottom) + 1 > log.clientHeight) log.scrollTop += card.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+  else scrollToEnd();
+  unreadReply = unseenPaste = false;
+  $('jump').hidden = true;
+  (toPaste ? card : $('msgs')).focus({ preventScroll:true }); // the button is gone, so put focus on what it led to
+};
+$('mreply').addEventListener('input', syncPasteSend);
+// A held Enter acts once: it must not run through queued pastes, or fill the next reply box with blank lines.
+['msubmit', 'mskip'].forEach(id => $(id).addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }));
+$('mreply').addEventListener('keydown', e => { if (e.repeat && e.key === 'Enter' && !$('mreply').value.trim()) e.preventDefault(); });
+// Takes the request on screen off the queue, and keeps keyboard focus on what comes next.
+function nextPaste() {
+  pending.shift(); showManual(); renderTyping();
+  $(pending.length ? 'mreply' : 'input').focus();
+}
+$('msubmit').onclick = async () => {
+  const p = pending[0], text = $('mreply').value;
+  if (!p || p.id !== shownPasteId || !text.trim()) return; // only ever answer the request on screen
+  nextPaste();
+  await post('/api/manual', { id: p.id, text });
+};
+$('mskip').onclick = async e => {
+  const p = pending[0];
+  if (!p || e.detail > 1) return; // a double-click must not also skip the next request
+  nextPaste();
+  await post('/api/manual', { id: p.id, text: '' });
+};
 init();
 </script>
 </body>

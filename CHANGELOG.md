@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0] - 2026-12-05
+### Added
+- public/index.html: the first screen shows which AIs are switched on, or says that none is.
+- public/index.html: a "New replies" button when something arrives while you are reading further up.
+- public/index.html: new replies fade in gently, unless your device is set to reduce motion.
+
+### Changed
+- public/index.html: the "Round Table" name now shows in the header, and the "MOCK MODE" badge is now "Practice mode".
+- public/index.html: the Copy button sits at the top of each reply, beside the AI's name.
+- public/index.html: the message box hint names an AI that is switched on as the @mention example.
+- public/index.html: the waiting line shows every AI that is thinking and the seconds passed, suggests Stop after 30 seconds, and says "Stopping…" once you press it.
+- public/index.html: the paste card uses the colour of the AI it is asking for, and its Send button stays off until you have pasted or typed something.
+- public/index.html: better colour contrast, keyboard focus and screen reader messages.
+- README.md: wording updated for "Practice mode" and the new Copy button position.
+- docs/screenshot.png: replaced with a capture of this version.
+
+### Fixed
+- public/index.html: a half-typed pasted reply is no longer wiped while the same request is still waiting.
+- public/index.html: new replies no longer redraw the whole chat or pull you to the bottom while you are reading further up.
+- public/index.html: holding Enter or double-clicking Skip no longer runs through several paste requests at once.
+
 ## [0.4.1] - 2026-12-02
 ### Changed
 - README.md: rewritten with a clearer structure, how to use, quit and update the Mac app, how each AI is connected, and the Normal/Advanced models.
