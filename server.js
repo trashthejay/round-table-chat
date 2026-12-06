@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Room } = require('./room');
-const { ArchiveError, MB, MAX_BYTES, exportChat, parseArchive } = require('./archive');
-const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, redactGeminiKeyBytes, availableAgents, mockAdapter } = require('./adapters');
+const { ArchiveError, hideHome, MB, MAX_BYTES, buildText, downloadName, buildBackup, parseImport } = require('./archive');
+const { ChatStore, ChatError, isId } = require('./chats');
+const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter } = require('./adapters');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 // Version info: single source of truth is package.json (version) and the latest CHANGELOG.md entry (date).
@@ -18,7 +19,7 @@ const UPDATED = (() => {
 const MOCK = process.argv.includes('--mock');
 const port = Number(process.env.PORT) || config.port || 3737;
 const clients = new Set();
-const pendingManual = new Map(); // id -> resolve
+const pendingManual = new Map(); // id -> { resolve, chatId, name, prompt }
 
 function emit(evt) {
   const data = `data: ${JSON.stringify(evt)}\n\n`;
@@ -27,10 +28,10 @@ function emit(evt) {
 
 // Manual adapter: for agents with no CLI (e.g. Muse). The UI shows the prompt; you paste the reply back.
 function manualAdapter(name) {
-  return (prompt) => new Promise((resolve) => {
+  return (prompt, { chatId } = {}) => new Promise((resolve) => {
     const id = crypto.randomUUID();
-    pendingManual.set(id, resolve);
-    emit({ type: 'manual', id, name, prompt });
+    pendingManual.set(id, { resolve, chatId, name, prompt });
+    emit({ type: 'manual', chatId, id, name, prompt });
   });
 }
 
@@ -60,13 +61,19 @@ function validModes(modes) {
   });
 }
 
+// Demo mode keeps its chats in its own folder and never reads or moves the real chats.
+const store = new ChatStore(path.join(__dirname, MOCK ? 'sessions-demo' : 'sessions'), redactGeminiKey);
+// Chats from before v0.7.0 lived in transcript.json: move them into the chat list once.
+const notice = MOCK ? null : store.migrate(path.join(__dirname, 'transcript.json'));
+if (notice) console.log(notice);
+
 const room = new Room({
   agents,
   adapters,
   onEvent: emit,
-  file: path.join(__dirname, 'transcript.json'),
+  store,
+  isPasting: () => pendingManual.size > 0,
   redact: redactGeminiKey,
-  redactBytes: redactGeminiKeyBytes,
   app: { version: VERSION, updated: UPDATED },
 });
 
@@ -94,6 +101,21 @@ function readBody(req, limit) {
   });
 }
 
+// The page names the chat it is showing. If that is no longer the open chat, nothing is done.
+function requireActive(body) {
+  if (body.chatId !== room.activeId) {
+    throw new ChatError(409, 'That chat is no longer open. The page will refresh.', { activeId: room.activeId });
+  }
+}
+
+// A chat id sent as "target": a wrong shape is the same as an unknown chat.
+function requireTarget(body) {
+  if (!isId(body.target)) throw new ChatError(404, 'That chat does not exist.');
+  return body.target;
+}
+
+const opened = () => ({ activeId: room.activeId, chats: room.chats(), messages: room.messages });
+
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
 const server = http.createServer(async (req, res) => {
@@ -119,7 +141,14 @@ const server = http.createServer(async (req, res) => {
           return { name: a.name, type: MOCK ? 'mock' : a.type, ...(modes.length && { modes }) };
         }),
         messages: room.messages,
+        chats: room.chats(),
+        activeId: room.activeId,
         busy: room.busy,
+        pasting: pendingManual.size > 0,
+        // Waiting paste requests, so a reloaded page can rebuild the paste card.
+        pendingPastes: [...pendingManual].filter(([, p]) => p.chatId === room.activeId)
+          .map(([id, p]) => ({ id, name: p.name, prompt: redactGeminiKey(p.prompt) })),
+        ...(notice && { notice }),
         mock: MOCK,
         version: VERSION,
         updated: UPDATED,
@@ -130,20 +159,52 @@ const server = http.createServer(async (req, res) => {
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'json only' });
       const body = await readBody(req, req.url === '/api/import' ? MAX_BYTES : MB);
       if (req.url === '/api/import') {
-        const messages = parseArchive(body, redactGeminiKey);
-        // Checked after the body has arrived: a request may have started in the meantime.
-        if (room.busy) return json(res, 409, { error: 'The room is busy. Wait for the replies or press Stop, then try again.' });
+        // Everything is checked before anything is made. The open chat is never changed, so this works while busy.
+        const entries = parseImport(body, redactGeminiKey);
+        let created;
         try {
-          return json(res, 200, { ok: true, ...room.restore(messages) });
+          created = room.importChats(entries);
         } catch (e) {
-          return json(res, 500, { error: `Could not save the files needed to restore, so your chat was not changed (${e.code || 'write error'}).` });
+          if (e instanceof ChatError) throw e;
+          return json(res, 500, { error: `Could not save the restored chats, so nothing was added (${e.code || 'write error'}).` });
         }
+        return json(res, 200, { ok: true, created, chats: room.chats() });
       }
       if (!body || typeof body !== 'object') return json(res, 400, { error: 'invalid request' });
-      if (req.url === '/api/export') {
-        return json(res, 200, exportChat(body.format, room.messages, room.app, redactGeminiKey));
+      if (req.url === '/api/chats/new') {
+        requireActive(body);
+        room.newChat();
+        return json(res, 200, opened());
+      }
+      if (req.url === '/api/chats/select') {
+        requireActive(body);
+        room.select(requireTarget(body));
+        return json(res, 200, opened());
+      }
+      if (req.url === '/api/chats/delete') {
+        requireActive(body);
+        room.remove(requireTarget(body));
+        return json(res, 200, opened());
+      }
+      if (req.url === '/api/chats/rename') {
+        requireActive(body);
+        room.rename(requireTarget(body), body.title);
+        return json(res, 200, { chats: room.chats() });
+      }
+      if (req.url === '/api/chats/download') {
+        requireActive(body);
+        const chat = room.get(requireTarget(body));
+        if (!chat.messages.length) throw new ChatError(400, 'There is nothing to download yet.');
+        const now = new Date();
+        return json(res, 200, { filename: downloadName(chat.title, now), content: buildText(chat, redactGeminiKey, now) });
+      }
+      if (req.url === '/api/backup/all') {
+        const chats = room.everyChat();
+        if (!chats.length) throw new ChatError(400, 'There are no chats with messages to back up yet.');
+        return json(res, 200, buildBackup(chats, room.app, redactGeminiKey));
       }
       if (req.url === '/api/ask') {
+        requireActive(body);
         let names = (Array.isArray(body.agents) ? body.agents : []).filter(n => Object.hasOwn(adapters, n));
         const text = String(body.text || '').trim();
         if (!text) return json(res, 400, { error: 'empty message' });
@@ -162,30 +223,32 @@ const server = http.createServer(async (req, res) => {
         if (mentioned.length) names = mentioned.map(a => a.name);
         if (!names.length) return json(res, 400, { error: 'pick at least one agent' });
         if (room.busy) return json(res, 409, { error: 'room is busy' });
-        room.ask(text, names, Number(body.rounds) || 1, modes).catch(e => emit({ type: 'error', error: redactGeminiKey(e.message) }));
+        room.requireRoomForAsk();
+        const chatId = room.activeId;
+        room.ask(text, names, Number(body.rounds) || 1, modes).catch(e => emit({ type: 'error', chatId, error: redactGeminiKey(e.message) }));
         return json(res, 202, { ok: true, agents: names });
       }
       if (req.url === '/api/stop') {
         room.stop();
-        for (const [id, resolve] of pendingManual) { resolve(''); pendingManual.delete(id); }
+        for (const [id, p] of pendingManual) { p.resolve(''); pendingManual.delete(id); }
         return json(res, 200, { ok: true });
       }
       if (req.url === '/api/manual') {
-        const resolve = pendingManual.get(body.id);
-        if (!resolve) return json(res, 404, { error: 'no such pending prompt' });
+        const pending = pendingManual.get(body.id);
+        if (!pending) return json(res, 404, { error: 'no such pending prompt' });
         pendingManual.delete(body.id);
-        resolve(String(body.text || ''));
+        pending.resolve(String(body.text || ''));
         return json(res, 200, { ok: true });
       }
       if (req.url === '/api/clear') {
-        if (room.busy) return json(res, 409, { error: 'room is busy' });
-        room.clear();
-        return json(res, 200, { ok: true });
+        return json(res, 410, { error: 'Clear was replaced by New chat.' });
       }
     }
     json(res, 404, { error: 'not found' });
   } catch (e) {
-    json(res, e instanceof ArchiveError ? 400 : e.status || 500, { error: e.message });
+    const status = e instanceof ArchiveError ? 400 : e.status || 500;
+    // Unexpected errors can carry paths or secrets: hide them. Our own plain-English errors are shown as they are.
+    json(res, status, { error: status === 500 ? redactGeminiKey(hideHome(e.message)) : e.message, ...(e.activeId && { activeId: e.activeId }) });
   }
 });
 

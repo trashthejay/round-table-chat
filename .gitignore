@@ -8,3 +8,6 @@ chat-backups/
 transcript.json.tmp
 round-table-chat-*.json
 round-table-chat-*.md
+sessions/
+sessions-demo/
+transcript.migrated.json

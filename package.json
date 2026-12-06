@@ -1,6 +1,6 @@
 {
   "name": "round-table",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "One window where Claude, Codex (ChatGPT), Gemini and Muse see each other's replies. No API keys required; Gemini is optional with your own key.",
   "scripts": {

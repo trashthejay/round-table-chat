@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.7.0] - 2026-12-05
+### Added
+- public/index.html, server.js, chats.js: a chat list on the left with a New chat button. Chats are listed newest first, and each has a menu with Download .txt, Rename and Delete.
+- public/index.html: the list can be collapsed, and on small screens it opens as a drawer.
+- public/index.html, archive.js, server.js: a Backup button that backs up all your chats in one file and restores a backup. Restoring adds the backup's chats as new chats.
+- chats.js, server.js: practice mode keeps its own chats in the sessions-demo folder.
+- chats.js: chats are stored one file each in the sessions folder.
+- test.js, README.md: tests and a README section for the chat list and backups.
+
+### Changed
+- public/index.html: the Clear button and the Save button in the header are removed.
+- room.js, server.js: restoring no longer replaces the open chat.
+- chats.js: your old chat file is moved to transcript.migrated.json the first time the app starts.
+- room.js: each AI only sees the open chat.
+- archive.js, room.js: text in a restored chat can no longer imitate the markers used in the transcript.
+- chats.js, archive.js: limits of 200 chats per file and 1000 chats in total.
+- .gitignore: now ignores sessions, sessions-demo and transcript.migrated.json.
+
+### Fixed
+- public/index.html: the paste card comes back after you reload the page.
+- public/index.html: a stale tab keeps the text you typed.
+
 ## [0.6.0] - 2026-12-05
 ### Added
 - public/index.html: a Save button in the header opens "Save or restore".

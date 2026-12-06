@@ -50,7 +50,7 @@ This is information, not legal advice. Terms change. Checked December 2026.
 
 Want to look around first? In Terminal, inside the project folder, type `npm run demo` (or `node server.js --mock`). All four seats answer with fake text, a **Practice mode** label shows, and no accounts are needed. Press Ctrl+C to stop.
 
-**Important:** demo mode uses the same `transcript.json` file as the real app, so it can show your earlier chats or overwrite them. Typing `PORT=3811 npm run demo` only changes the port (the number at the end of the address). It does **not** keep the chats separate, because demo mode still uses the same `transcript.json`.
+Demo mode is now kept separate from the real app. It saves its practice chats in its own `sessions-demo` folder, so it never shows, changes or moves your real chats. Typing `PORT=3811 npm run demo` changes the port (the number at the end of the address) so you can run it next to the real app.
 
 ## How each AI is connected
 
@@ -83,12 +83,12 @@ Want to look around first? In Terminal, inside the project folder, type `npm run
      mkdir -p ~/.config/round-table && read -s "k?Paste your Gemini key, then press Enter: " && [[ -n "$k" ]] && (umask 077; print -r -- "$k" > ~/.config/round-table/gemini-key && chmod 600 ~/.config/round-table/gemini-key); unset k
      ```
      If you press Enter without pasting anything, nothing is saved and an existing key file is kept.
-  3. If your current chat is sensitive, press **Clear** first. A new seat starts on, and Gemini also gets the earlier messages.
+  3. Gemini also gets the earlier messages of the open chat. Start a new chat first if the history is sensitive.
   4. Quit and reopen the app. Turn Gemini on in "Who is at the table" if it is off.
 - **How it works:** the Gemini seat stays hidden until that file exists. The key is read only from that file (an environment variable is ignored). The key never goes in GitHub.
 - **Check it works:** the Gemini seat appears in the participants panel, and it answers in the chat.
 - **Turn it off:** delete the file `~/.config/round-table/gemini-key` and restart the app.
-- **Privacy:** your whole conversation is sent to Google, including other AIs' replies. On the free tier, people may read it. Press **Clear** first if it is sensitive.
+- **Privacy:** your whole conversation is sent to Google, including other AIs' replies. On the free tier, people may read it. Start a new chat first if the history is sensitive.
 
 ### Muse
 - **What it is:** an AI with no program to run, so you pass messages by hand.
@@ -123,19 +123,25 @@ Model names can change. Advanced is smarter but slower, and uses your limit fast
 - The **How many turns?** menu has three options: "Everyone answers once", "Answer, then react to each other", and "Answer, react, then react again".
 - Each reply has a **Copy** button at the top.
 - **Stop** cancels the turns that haven't started yet.
-- **Clear** wipes the conversation, after asking you to confirm.
 - If an AI fails, a "couldn't answer" notice appears with a **Details** button for the technical message. The others carry on.
-- Your conversations are saved in `transcript.json` in the project folder. Don't share that file.
+- Your chats are saved in the `sessions` folder inside the project folder, one file per chat. Don't share those files.
+- Each AI only reads the open chat, and only the last 24,000 characters of it. Older messages in a long chat are left out of what the AIs see (you still see them).
 
-## Save and restore your chat
+## Your chats
 
-- Press **Save** at the top of the page to download a copy of the chat. There are two kinds:
-  - **.md** is a readable copy for reading or sharing. It **cannot** be restored.
-  - **.json** is the copy you can restore later. Files over 10 MB or 10,000 messages cannot be restored, and neither can a chat with an AI name the app does not accept. The app tells you when a copy cannot be restored.
-- Restoring **replaces** the current chat. Before that, the app puts a copy of the current chat in the `chat-backups` folder inside the project folder. These copies are never deleted automatically. If the copy of the current chat could not be restored in the app (for example, it is too big or the saved chat was unreadable), the app says so.
-- Saved files and backups are **not encrypted**. Anyone who can open them can read your chat. Put them only somewhere you trust, for example your own cloud folder, and read a file through before you share it.
+The chat list is on the left. The open chat is highlighted.
+
+- **New chat** starts an empty chat. The old one stays in the list. If the open chat is already empty, nothing changes.
+- **Click a chat** to open it. You can only switch or start a new chat when the room is not waiting for replies (press **Stop**, or send or skip a pasted reply first).
+- A chat is named after your first message. **Rename** changes the name (1 to 80 characters).
+- **Download (.txt)** saves one chat as a plain text file you can read. It cannot be restored.
+- **Delete** removes a chat for good, after asking you to confirm. You can delete another chat while the room is busy, but not the open one.
+- **Backup** saves all your chats in one file (`round-table-backup-...json`). Restoring a backup **adds** its chats to your list as new chats. It never replaces or changes the chats you already have, and it works even while the room is busy. Older single-chat files saved by v0.6 can be restored the same way. Files over 10 MB, more than 200 chats, or more than 10,000 messages in one chat cannot be restored, and neither can a chat with an AI name the app does not accept. The app tells you when a backup cannot be restored.
+- If a chat file cannot be read, it shows as **Unreadable chat**. It is left exactly as it is, and cannot be opened, renamed or deleted from the app.
+- **Coming from an older version:** your earlier chat (`transcript.json`) is moved into the chat list the first time you start the app. The old file is then kept as `transcript.migrated.json`, so nothing is lost. If it could not be moved, a notice says so and the file is left as it is.
+- Downloads, backups and chat files are **not encrypted**. Anyone who can open them can read your chat. Put them only somewhere you trust, for example your own cloud folder, and read a file through before you share it.
 - **Only restore files you made yourself or fully trust**, because the AIs read the restored messages. Claude can act on this computer (Round Table does not restrict its tools), and text in a file could ask it to. Gemini sends the chat history to Google.
-- After updating the app, **quit and open it again** so that saving and restoring work.
+- After updating the app, **quit and open it again** so that the chat list works.
 
 ## Troubleshooting
 
@@ -156,7 +162,7 @@ Model names can change. Advanced is smarter but slower, and uses your limit fast
 
 ### Before you use a Gemini key
 
-- Your new message **and earlier ones, including other AIs' replies** (about 24,000 characters of recent history) are sent to Google. A new seat starts on, so press **Clear** first if the history is sensitive.
+- Your new message **and earlier ones, including other AIs' replies** (about 24,000 characters of recent history) are sent to Google. A new seat starts on, so start a new chat first if the history is sensitive.
 - On the free tier, what is sent is used to improve Google products and may be read by human reviewers. Don't enter sensitive or personal information.
 - You must be 18 or older.
 - Google's terms describe the API as being for developers and professional use, not consumer use.

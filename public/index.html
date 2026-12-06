@@ -37,18 +37,57 @@
   .btn.primary:hover:not(:disabled) { background:var(--navy-hover); }
 
   /* Header */
-  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 8px 4px 14px; flex-shrink:0; }
+  header { display:flex; align-items:center; justify-content:flex-start; gap:6px; padding:4px 8px 4px 8px; flex-shrink:0; }
   .brand { display:flex; align-items:center; gap:10px; min-width:0; }
   .titles { display:flex; align-items:center; flex-wrap:wrap; column-gap:10px; min-width:0; }
   header h1 { margin:0; font-size:1rem; line-height:1.35; white-space:nowrap; }
   .logo { width:28px; height:28px; display:inline-block; flex-shrink:0; }
   .logo img { width:100%; height:100%; display:block; }
   #version { font-size:.75rem; color:var(--muted); }
-  .head-actions { display:flex; flex-shrink:0; }
-  .head-actions .btn { padding:0 10px; }
+  #navtoggle { font-size:1.15rem; padding:0; }
   #mockbadge { font-size:.72rem; font-weight:600; white-space:nowrap; padding:1px 8px; border-radius:999px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
 
   .av { width:26px; height:26px; border-radius:50%; color:#fff; font-size:.75rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--c, #5F6784); border:1.5px solid var(--c, #5F6784); }
+
+  /* Layout: chat list on the left, the chat column (kept centred) on the right */
+  .shell { flex:1; min-height:0; display:flex; }
+  .col { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+  #scrim { position:fixed; inset:0; z-index:20; background:rgba(20,25,45,.4); }
+  .flash { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 12px 0; padding:2px 6px 2px 14px; border-radius:14px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); font-size:.86rem; flex-shrink:0; }
+  .flash .btn { color:var(--amber-ink); }
+
+  /* Chat list */
+  #chats { width:272px; flex-shrink:0; display:flex; flex-direction:column; min-height:0; background:var(--subtle); border-right:1px solid var(--line); }
+  .nav-top { display:flex; gap:8px; padding:10px 10px 6px; }
+  #newchat { flex:1; text-align:left; }
+  .nav-why { margin:0; padding:0 14px 6px; font-size:.75rem; line-height:1.35; color:var(--amber-ink); }
+  #chatlist { list-style:none; margin:0; padding:4px 6px; flex:1; min-height:0; overflow-y:auto; }
+  .chat { display:flex; align-items:stretch; border-radius:12px; margin-bottom:2px; }
+  .chat:hover { background:rgba(27,37,80,.06); }
+  .chat.active { background:var(--surface); box-shadow:inset 0 0 0 1px var(--line2), var(--shadow-xs); }
+  .chat-main { flex:1; min-width:0; min-height:48px; padding:6px 2px 6px 10px; border:0; border-radius:12px; background:transparent; text-align:left; display:flex; flex-direction:column; justify-content:center; }
+  .chat-main:disabled { opacity:.55; }
+  .chat-title { display:block; font-size:.88rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chat-date { display:block; font-size:.72rem; color:var(--muted); }
+  .chat-more { width:44px; min-height:44px; flex-shrink:0; align-self:center; border:0; border-radius:10px; background:transparent; font-size:1.15rem; font-weight:700; line-height:1; color:var(--ink2); }
+  .chat-more:hover, .chat-more[aria-expanded="true"] { background:rgba(27,37,80,.1); }
+  .chat.bad { min-height:48px; align-items:center; padding:0 10px; color:var(--muted); font-size:.85rem; font-style:italic; background:transparent; }
+  .nav-foot { padding:8px 10px 10px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+  .nav-foot p { margin:0; font-size:.72rem; line-height:1.4; color:var(--muted); }
+  #backup { width:100%; text-align:left; }
+  #chatmenu { position:fixed; z-index:50; min-width:190px; padding:6px; border-radius:14px; background:var(--surface); border:1px solid var(--line2); box-shadow:0 12px 34px rgba(20,25,45,.2); }
+  #chatmenu [role="menuitem"] { display:block; width:100%; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:transparent; text-align:left; font-size:.9rem; font-weight:600; }
+  #chatmenu [role="menuitem"]:hover, #chatmenu [role="menuitem"]:focus-visible { background:var(--subtle); }
+  #chatmenu [aria-disabled="true"] { opacity:.5; cursor:not-allowed; }
+  #menu-why { margin:2px 12px 6px; font-size:.75rem; color:var(--amber-ink); }
+  @media (min-width:700px) {
+    body.nav-collapsed #chats { display:none; }
+    #navclose, #scrim { display:none !important; }
+  }
+  @media (max-width:699px) {
+    #chats { position:fixed; z-index:30; top:0; bottom:0; left:0; width:min(320px, calc(100vw - 48px)); border-right:1px solid var(--line2); box-shadow:0 0 40px rgba(20,25,45,.25); transform:translateX(-104%); visibility:hidden; transition:transform .2s ease, visibility 0s linear .2s; padding-top:env(safe-area-inset-top); }
+    body.drawer-open #chats { transform:none; visibility:visible; transition:transform .2s ease, visibility 0s; }
+  }
 
   /* Feed */
   #log { position:relative; flex:1; min-height:0; overflow-y:auto; padding:20px 24px 16px; display:flex; flex-direction:column; align-items:center; }
@@ -186,7 +225,7 @@
   .panel-note { margin:6px 0 0; font-size:.75rem; line-height:1.4; color:var(--muted); }
   .panel-note.gem { color:var(--amber-ink); }
 
-  /* Save or restore */
+  /* Backup dialog */
   .file-actions { display:flex; flex-direction:column; gap:8px; padding-top:8px; border-top:1px solid var(--line); }
   .file-actions .btn { padding:8px 14px; text-align:left; }
   #fstatus { margin:10px 0 0; font-size:.84rem; overflow-wrap:anywhere; }
@@ -212,7 +251,6 @@
     .titles { column-gap:6px; }
     header h1 { font-size:.95rem; }
     #mockbadge { padding:1px 6px; }
-    .head-actions .btn { padding:0 4px; }
     .bar { gap:6px; }
     .actions { gap:6px; }
     .actions .btn { padding:0 10px; }
@@ -225,7 +263,8 @@
 </style>
 </head>
 <body>
-<header>
+<header id="hdr">
+  <button type="button" class="btn quiet" id="navtoggle" aria-label="Chats" title="Chats" aria-controls="chats" aria-expanded="true"><span aria-hidden="true">&#9776;</span></button>
   <div class="brand">
     <span class="logo" aria-hidden="true"><img alt="" width="28" height="28" src="data:image/png;base64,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"></span>
     <div class="titles">
@@ -234,12 +273,23 @@
       <span id="version"></span>
     </div>
   </div>
-  <div class="head-actions">
-    <button type="button" class="btn quiet" id="save" aria-label="Save or restore this chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="files">Save</button>
-    <button type="button" class="btn quiet" id="clear">Clear</button>
-  </div>
 </header>
 
+<div class="shell">
+<nav id="chats" aria-label="Chats">
+  <div class="nav-top">
+    <button type="button" class="btn primary" id="newchat">+ New chat</button>
+    <button type="button" class="btn" id="navclose" aria-label="Close chat list">Close</button>
+  </div>
+  <p class="nav-why" id="nav-why" hidden>Wait for the answers or press Stop</p>
+  <ul id="chatlist"></ul>
+  <div class="nav-foot">
+    <p>Each AI only sees about the last 24,000 characters of this chat.</p>
+    <button type="button" class="btn" id="backup" aria-haspopup="dialog" aria-expanded="false" aria-controls="backupdlg">Backup</button>
+  </div>
+</nav>
+<main class="col" id="col">
+<div class="flash" id="flash" hidden><span id="flash-text"></span><button type="button" class="btn quiet" id="flash-x">Dismiss</button></div>
 <div id="log">
   <div class="feed">
     <div id="msgs" role="log" aria-live="polite" aria-label="Conversation" tabindex="-1"></div>
@@ -289,8 +339,17 @@
   <div class="notes">
     <span class="sr-only" id="enter-hint">Enter sends, Shift+Enter for a new line. With more turns, each model reads what the others said and replies.</span>
     <p id="mode-note" hidden>Advanced is smarter but slower, and uses your limit faster.</p>
-    <p class="gem" id="gemini-note" hidden>Gemini sends this conversation to Google, including earlier messages. On the free tier, people may read it. Press Clear first if the history is sensitive.</p>
+    <p class="gem" id="gemini-note" hidden>Gemini sends this conversation to Google, including earlier messages. On the free tier, people may read it. Start a new chat first if the history is sensitive.</p>
   </div>
+</div>
+</main>
+</div>
+<div id="scrim" hidden></div>
+<div id="chatmenu" role="menu" aria-label="Chat actions" hidden>
+  <button type="button" role="menuitem" tabindex="-1" data-act="download">Download</button>
+  <button type="button" role="menuitem" tabindex="-1" data-act="rename">Rename</button>
+  <button type="button" role="menuitem" tabindex="-1" data-act="delete">Delete</button>
+  <p id="menu-why" hidden>Wait for the answers or press Stop</p>
 </div>
 
 <div id="say" class="sr-only" role="status"></div>
@@ -306,20 +365,23 @@
   <p class="panel-note gem" id="panel-gemini-note" hidden></p>
 </dialog>
 
-<dialog id="files" class="sheet below" aria-labelledby="ftitle">
+<dialog id="backupdlg" class="sheet above" aria-labelledby="ftitle">
   <div class="panel-head">
-    <h2 id="ftitle">Save or restore</h2>
+    <h2 id="ftitle">Backup</h2>
     <button type="button" class="btn" id="fdone">Done</button>
   </div>
   <div class="file-actions">
-    <button type="button" class="btn" id="save-md">Save readable copy (.md)</button>
-    <button type="button" class="btn" id="save-json">Save restorable copy (.json)</button>
-    <button type="button" class="btn" id="restore">Restore from a file&hellip;</button>
+    <button type="button" class="btn" id="backup-all">Back up all my chats</button>
+    <button type="button" class="btn" id="restore">Restore from a backup</button>
     <input type="file" id="restore-file" accept=".json,application/json" hidden>
   </div>
-  <p class="panel-note" id="restore-why" hidden>You can restore when the AIs have finished answering.</p>
   <p id="fstatus" role="status"></p>
+  <div class="file-actions" style="border-top:0;padding-top:0"><button type="button" class="btn primary" id="restore-open" hidden>Open</button></div>
+  <p class="panel-note" id="restore-why" hidden>You can open it when the answers have finished, or any time from the chat list.</p>
+  <p class="panel-note">Restoring adds the chats in the file as new chats. It never replaces the chat you have open.</p>
   <p class="panel-note">Saved files are not locked or encrypted. Put them only somewhere you trust.</p>
+  <p class="panel-note">Only restore files you made yourself or fully trust: the AIs read them.<span id="claude-warn"> Claude can act on this computer, and text in a file could ask it to.</span></p>
+  <p class="panel-note gem" id="backup-gemini-note" hidden>Gemini is on: if you open a restored chat and ask something, that chat is sent to Google.</p>
 </dialog>
 
 <script>
@@ -572,7 +634,7 @@ function updateWaitText() {
 }
 
 function renderTyping() {
-  syncRestore();
+  syncNav();
   const near = isNearBottom();
   const names = thinkingNames();
   const key = JSON.stringify(names);
@@ -604,14 +666,7 @@ function renderTyping() {
   }, 400);
 }
 
-function setBusy(b) { busy = b; stopping = false; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); syncRestore(); }
-
-async function post(url, body) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) alert(j.error || 'Request failed');
-  return j;
-}
+function setBusy(b) { busy = b; stopping = false; $('send').disabled = b; $('stop').disabled = !b; document.querySelectorAll('.example').forEach(x => (x.disabled = b)); syncNav(); }
 
 let shownPasteId = null; // the request the paste card is currently filled for
 function syncPasteSend() { $('msubmit').disabled = !$('mreply').value.trim(); }
@@ -801,37 +856,367 @@ function placePanel() {
   panel.style.setProperty('--px', Math.max(8, Math.min(r.left, window.innerWidth - 338)) + 'px');
   panel.style.setProperty('--pb', (window.innerHeight - r.top + 8) + 'px');
 }
-function placeFiles() {
-  const r = $('save').getBoundingClientRect();
-  $('files').style.setProperty('--pt', (r.bottom + 6) + 'px');
-  $('files').style.setProperty('--pr', Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 338)) + 'px');
+function placeBackup() {
+  const r = $('backup').getBoundingClientRect();
+  const d = $('backupdlg');
+  d.style.setProperty('--px', Math.max(8, Math.min(r.left, window.innerWidth - 338)) + 'px');
+  d.style.setProperty('--pb', (window.innerHeight - r.top + 8) + 'px');
 }
 wireSheet($('panel'), $('who'), $('done'), placePanel);
-wireSheet($('files'), $('save'), $('fdone'), () => { if (!restoring) fileStatus(''); syncRestore(); placeFiles(); });
+wireSheet($('backupdlg'), $('backup'), $('fdone'), () => { if (!restoring) { fileStatus(''); $('restore-open').hidden = true; } syncBackup(); placeBackup(); });
 new ResizeObserver(() => fitWhoLabel(participantsOn())).observe($('who'));
 
-// Save or restore. These requests report their problems inside the dialog, so they do not use post().
+// ---- Chats: state shared by the list, the menu and the backup dialog ----
+const NEED_RESTART = 'Quit and reopen the app to use this.';
+const WAIT_REASON = 'Wait for the answers or press Stop';
+let chats = [], activeId = null, pasting = false, navBusy = false;
+const drafts = new Map(); // chat id -> text typed but not sent, kept in memory only
+const canSwitch = () => !(busy || pasting || typing.size > 0 || pending.length > 0);
+const chatById = id => chats.find(c => c.id === id);
+const chatTitle = id => { const c = chatById(id); return (c && c.title) || 'New chat'; };
+const mobileMQ = matchMedia('(max-width:699px)');
+
+function showFlash(text) {
+  $('flash-text').textContent = text || '';
+  $('flash').hidden = !text;
+  if (text) announce('say', text);
+}
+$('flash-x').onclick = () => { showFlash(''); };
+
+function shortDate(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return '';
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleDateString([], d.getFullYear() === now.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function saveBlob(filename, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = el('a');
+  link.href = url;
+  link.download = filename;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---- Chat list ----
+function chatRow(c) {
+  const li = el('li', 'chat');
+  if (c.unreadable) { li.classList.add('bad'); li.append(el('span', null, 'Unreadable chat')); return li; }
+  const active = c.id === activeId;
+  li.classList.toggle('active', active);
+  const main = el('button', 'chat-main');
+  main.type = 'button';
+  main.dataset.kind = 'main'; main.dataset.chat = c.id;
+  if (active) main.setAttribute('aria-current', 'true');
+  main.append(el('span', 'chat-title', c.title || 'New chat'), el('span', 'chat-date', c.draft ? 'Empty' : shortDate(c.updatedAt)));
+  main.onclick = () => pickChat(c.id);
+  li.append(main);
+  if (!c.draft) {
+    const more = el('button', 'chat-more', '⋯');
+    more.type = 'button';
+    more.dataset.kind = 'more'; more.dataset.chat = c.id;
+    more.setAttribute('aria-label', `Actions for ${c.title || 'New chat'}`);
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-controls', 'chatmenu');
+    more.onclick = () => (menuFor === c.id ? closeMenu(true) : openMenu(c.id));
+    more.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(c.id); } };
+    li.append(more);
+  }
+  return li;
+}
+
+function renderChats() {
+  const list = $('chatlist');
+  const ae = document.activeElement;
+  const want = ae && list.contains(ae) ? { kind: ae.dataset.kind, id: ae.dataset.chat } : null;
+  list.textContent = '';
+  chats.forEach(c => list.append(chatRow(c)));
+  for (const id of [...drafts.keys()]) if (id !== activeId && !chatById(id)) drafts.delete(id);
+  if (want) {
+    const t = [...list.querySelectorAll('button')].find(b => b.dataset.kind === want.kind && b.dataset.chat === want.id);
+    (t || list.querySelector('.chat.active .chat-main'))?.focus();
+  }
+  if (menuFor != null) { const b = menuBtn(menuFor); if (b) { b.setAttribute('aria-expanded', 'true'); placeMenu(b); } else closeMenu(false); }
+  syncNav();
+}
+
+function syncNav() {
+  const ae = document.activeElement;
+  const why = !canSwitch();
+  const ok = !why && !navBusy;
+  $('newchat').disabled = !ok || !activeId;
+  $('newchat').title = why ? WAIT_REASON : '';
+  $('nav-why').hidden = !why;
+  document.querySelectorAll('#chatlist .chat-main').forEach(b => {
+    const cur = b.getAttribute('aria-current') === 'true';
+    b.disabled = !cur && !ok;
+    b.title = !cur && why ? WAIT_REASON : '';
+  });
+  if (ae && ae.disabled && $('chats').contains(ae)) ($('chatlist').querySelector('.chat-main[aria-current]') || $('input')).focus();
+  if (menuFor != null) refreshMenu();
+  syncBackup();
+}
+
+// ---- Chat menu: Download, Rename, Delete ----
+let menuFor = null;
+const menuBtn = id => [...$('chatlist').querySelectorAll('.chat-more')].find(b => b.dataset.chat === id);
+const menuItems = () => [...$('chatmenu').querySelectorAll('[role="menuitem"]')];
+function refreshMenu() {
+  const blocked = menuFor === activeId && !canSwitch();
+  $('chatmenu').querySelector('[data-act="delete"]').setAttribute('aria-disabled', String(blocked));
+  $('menu-why').hidden = !blocked;
+}
+function placeMenu(btn) {
+  const menu = $('chatmenu'), r = btn.getBoundingClientRect(), m = menu.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - m.width, window.innerWidth - m.width - 8));
+  const top = r.bottom + 4 + m.height > window.innerHeight - 8 ? Math.max(8, r.top - m.height - 4) : r.bottom + 4;
+  menu.style.left = left + 'px'; menu.style.top = top + 'px';
+}
+function openMenu(id) {
+  const btn = menuBtn(id);
+  if (!btn) return;
+  closeMenu(false);
+  menuFor = id;
+  $('chatmenu').hidden = false;
+  refreshMenu();
+  btn.setAttribute('aria-expanded', 'true');
+  placeMenu(btn);
+  menuItems()[0].focus();
+}
+function closeMenu(returnFocus) {
+  if (menuFor == null) return;
+  const btn = menuBtn(menuFor);
+  $('chatmenu').hidden = true;
+  menuFor = null;
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); if (returnFocus) btn.focus(); }
+}
+$('chatmenu').addEventListener('keydown', e => {
+  const items = menuItems(), i = items.indexOf(document.activeElement);
+  let next = null;
+  if (e.key === 'ArrowDown') next = items[(i + 1) % items.length];
+  else if (e.key === 'ArrowUp') next = items[(i - 1 + items.length) % items.length];
+  else if (e.key === 'Home') next = items[0];
+  else if (e.key === 'End') next = items[items.length - 1];
+  else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+  if (next) { e.preventDefault(); next.focus(); }
+});
+$('chatmenu').addEventListener('click', e => {
+  const item = e.target.closest('[role="menuitem"]');
+  if (!item || menuFor == null) return;
+  const id = menuFor, act = item.dataset.act;
+  if (item.getAttribute('aria-disabled') === 'true') { announce('say', WAIT_REASON); return; }
+  closeMenu(true);
+  if (act === 'download') downloadChat(id);
+  else if (act === 'rename') renameChat(id);
+  else if (act === 'delete') deleteChat(id);
+});
+document.addEventListener('pointerdown', e => { if (menuFor != null && !$('chatmenu').contains(e.target) && !e.target.closest('.chat-more')) closeMenu(false); });
+$('chatlist').addEventListener('scroll', () => closeMenu(false), { passive: true });
+window.addEventListener('resize', () => closeMenu(false));
+
+// ---- Talking to the app about chats ----
+async function refetchState() {
+  try { applyState(await (await fetch('/api/state')).json(), false); } catch (e) {}
+}
+
+// Runs one chat request. Returns the reply data, or null after showing why not. A 409 means this page was
+// looking at a different chat than the app: take the app's chat.
+async function chatAct(url, extra) {
+  if (navBusy) return null;
+  navBusy = true; syncNav();
+  let r;
+  try { r = await sendFileRequest(url, JSON.stringify({ chatId: activeId, ...extra })); }
+  finally { navBusy = false; }
+  if (r.error) {
+    if (r.status === 409) await refetchState(); else syncNav();
+    showFlash(r.error);
+    return null;
+  }
+  return r.data;
+}
+
+// Moves the page to another chat and forgets everything that belonged to the old one.
+function switchTo(id, list, say) {
+  const box = $('msgs');
+  if (activeId != null) { const v = $('input').value; if (v) drafts.set(activeId, v); else drafts.delete(activeId); }
+  activeId = id;
+  clearTimeout(liveTimer);
+  box.setAttribute('aria-live', 'off'); // the old conversation is not read out message by message
+  messages = (list || []).slice();
+  shown.length = 0;
+  box.textContent = '';
+  openDetails.clear();
+  unreadReply = unseenPaste = false;
+  pending = []; typing.clear(); pasteTurns.clear(); pasting = false; stopping = false;
+  shownPasteId = null; $('mreply').value = ''; $('mprompt').value = '';
+  shownWaiting = ''; saidWaiting = ''; $('wait-status').textContent = '';
+  renderTyping(); showManual();
+  renderMessages(false);
+  scrollToEnd();
+  syncJump();
+  $('input').value = drafts.get(id) || ''; autoGrow();
+  liveTimer = setTimeout(() => box.setAttribute('aria-live', 'polite'), 300);
+  if (say) announce('say', `Opened chat: ${chatTitle(id)}`);
+}
+
+// The full picture from /api/state (first load, or after another window or a 409 showed this page is behind).
+function applyState(s, first) {
+  chats = Array.isArray(s.chats) ? s.chats : [];
+  const id = typeof s.activeId === 'string' ? s.activeId : null;
+  if (first || id !== activeId) switchTo(id, s.messages, !first);
+  pasting = !!s.pasting;
+  if (!!s.busy !== busy) setBusy(!!s.busy);
+  // A paste request that was waiting before a reload: rebuild the card from it.
+  if (Array.isArray(s.pendingPastes)) {
+    let added = false;
+    for (const p of s.pendingPastes) {
+      if (p && typeof p.id === 'string' && !pending.some(x => x.id === p.id)) {
+        pending.push({ id: p.id, name: String(p.name), prompt: String(p.prompt) }); pasteTurns.add(String(p.name)); added = true;
+      }
+    }
+    if (added) { renderTyping(); showManual(); }
+  }
+  renderChats();
+  if (first && !Array.isArray(s.chats)) showFlash(NEED_RESTART);
+  else if (s.notice && first) showFlash(s.notice);
+}
+
+// Reply of new / select / delete: { activeId, chats, messages }.
+function applyNav(data, say) {
+  if (Array.isArray(data.chats)) chats = data.chats;
+  if (typeof data.activeId === 'string' && data.activeId !== activeId) switchTo(data.activeId, data.messages, say);
+  renderChats();
+}
+
+function afterPick(toInput) {
+  if (mobileMQ.matches && drawerOpen) closeDrawer(false);
+  (toInput ? $('input') : $('msgs')).focus({ preventScroll: true });
+}
+
+async function newChat() {
+  if (!canSwitch()) return showFlash(WAIT_REASON);
+  const data = await chatAct('/api/chats/new', {});
+  if (!data) return;
+  applyNav(data, true);
+  afterPick(true);
+}
+async function pickChat(id) {
+  if (id === activeId) return afterPick(false);
+  if (!canSwitch()) return showFlash(WAIT_REASON);
+  const data = await chatAct('/api/chats/select', { target: id });
+  if (!data) return;
+  applyNav(data, true);
+  afterPick(false);
+}
+async function downloadChat(id) {
+  const data = await chatAct('/api/chats/download', { target: id });
+  if (!data) return;
+  if (typeof data.content !== 'string' || !data.filename) return showFlash('Could not download. The app sent an incomplete file.');
+  saveBlob(data.filename, data.content, 'text/plain');
+  announce('say', `Download started: ${data.filename}`);
+}
+async function renameChat(id) {
+  const title = prompt('Rename this chat', chatTitle(id));
+  if (title == null) return;
+  const t = title.trim();
+  if (!t) return showFlash('A chat name cannot be empty.');
+  if ([...t].length > 80) return showFlash('Use 80 characters or fewer for a chat name.');
+  const data = await chatAct('/api/chats/rename', { target: id, title: t });
+  if (!data) return;
+  if (Array.isArray(data.chats)) { chats = data.chats; renderChats(); }
+  announce('say', `Renamed to: ${chatTitle(id)}`);
+}
+async function deleteChat(id) {
+  if (id === activeId && !canSwitch()) return showFlash(WAIT_REASON);
+  if (!confirm(`Delete the chat "${chatTitle(id)}"? This cannot be undone.`)) return;
+  const data = await chatAct('/api/chats/delete', { target: id });
+  if (!data) return;
+  drafts.delete(id);
+  applyNav(data, true);
+  if (mobileMQ.matches && drawerOpen && id === activeId) closeDrawer(false);
+  announce('say', 'Chat deleted');
+}
+$('newchat').onclick = newChat;
+
+// ---- Left panel: collapse on large screens, drawer on small ones ----
+let drawerOpen = false, navCollapsed = false;
+try { navCollapsed = localStorage.getItem('roundtable.navCollapsed') === '1'; } catch (e) {}
+document.body.classList.toggle('nav-collapsed', navCollapsed);
+function syncToggle() { $('navtoggle').setAttribute('aria-expanded', String(mobileMQ.matches ? drawerOpen : !navCollapsed)); }
+const navFocusables = () => [...$('chats').querySelectorAll('button:not([disabled])')].filter(b => !b.closest('[hidden]') && b.offsetParent !== null);
+function openDrawer() {
+  drawerOpen = true;
+  document.body.classList.add('drawer-open');
+  $('scrim').hidden = false;
+  $('hdr').inert = true; $('col').inert = true;
+  syncToggle();
+  (navFocusables()[0] || $('chats')).focus();
+}
+function closeDrawer(returnFocus) {
+  if (!drawerOpen) return;
+  drawerOpen = false;
+  closeMenu(false);
+  document.body.classList.remove('drawer-open');
+  $('scrim').hidden = true;
+  $('hdr').inert = false; $('col').inert = false;
+  syncToggle();
+  if (returnFocus) $('navtoggle').focus();
+}
+$('navtoggle').onclick = () => {
+  if (mobileMQ.matches) { drawerOpen ? closeDrawer(true) : openDrawer(); return; }
+  navCollapsed = !navCollapsed;
+  document.body.classList.toggle('nav-collapsed', navCollapsed);
+  try { localStorage.setItem('roundtable.navCollapsed', navCollapsed ? '1' : '0'); } catch (e) {}
+  syncToggle();
+};
+$('navclose').onclick = () => closeDrawer(true);
+$('scrim').onclick = () => closeDrawer(true);
+mobileMQ.addEventListener('change', () => { if (drawerOpen) closeDrawer(false); syncToggle(); });
+document.addEventListener('keydown', e => {
+  if (!drawerOpen || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape') { if (menuFor == null) { e.preventDefault(); closeDrawer(true); } return; }
+  if (e.key !== 'Tab') return;
+  const f = navFocusables();
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], inside = $('chats').contains(document.activeElement);
+  if (!inside || (e.shiftKey && document.activeElement === first)) { e.preventDefault(); (e.shiftKey && inside ? last : first).focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+syncToggle();
+
+// ---- Backup dialog. Problems are reported inside it, so these requests do not use chatAct(). ----
 const MAX_RESTORE_BYTES = 10 * 1024 * 1024;
 const MAX_RESTORE_MESSAGES = 10000;
-let restoring = false;   // a restore is being read, confirmed or sent
-let ownRestore = false;  // this page asked for the next "restored" event, and reports it itself
+const MAX_RESTORE_CHATS = 200;
+let restoring = false, backingUp = false, lastAdded = [];
 const countText = n => `${n} ${n === 1 ? 'message' : 'messages'}`;
+const chatsText = n => `${n} ${n === 1 ? 'chat' : 'chats'}`;
 
 function fileStatus(text, bad) {
   $('fstatus').classList.toggle('bad', !!bad);
   announce('fstatus', text);
 }
-
-// Another tab may have started the AIs, so waiting seats count as well as this page's own request.
-const roomBusy = () => busy || typing.size > 0 || pending.length > 0;
-function syncRestore() {
-  const off = roomBusy() || restoring;
-  const hadFocus = document.activeElement === $('restore');
-  $('restore').disabled = off;
-  if (off && hadFocus) $('fdone').focus(); // a disabled button cannot keep keyboard focus
-  $('restore-why').hidden = !roomBusy();
-  if (roomBusy()) $('restore').setAttribute('aria-describedby', 'restore-why');
-  else $('restore').removeAttribute('aria-describedby');
+// If the dialog has been closed, say it to screen readers from the page instead.
+function reportFile(text, bad) {
+  fileStatus(text, bad);
+  if (!$('backupdlg').open) announce('say', text);
+}
+function syncBackup() {
+  $('restore').disabled = restoring;
+  $('backup-all').disabled = backingUp;
+  const canOpen = !$('restore-open').hidden;
+  $('restore-open').disabled = !canSwitch();
+  $('restore-open').title = canSwitch() ? '' : WAIT_REASON;
+  $('restore-why').hidden = !(canOpen && !canSwitch());
+  const on = participantsOn();
+  $('claude-warn').hidden = !agents.some(a => /claude/i.test(a.name));
+  $('backup-gemini-note').hidden = !on.some(p => p.type === 'gemini-api');
 }
 
 async function sendFileRequest(url, body) {
@@ -839,130 +1224,104 @@ async function sendFileRequest(url, body) {
   try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); }
   catch (e) { return { status: 0, error: 'Could not reach the app. Check that it is still running. If you have just updated it, quit and reopen the app.' }; }
   // An app that was already running before an update does not have these addresses.
-  if (r.status === 404) return { status: 404, error: 'Quit and reopen the app to use this.' };
+  if (r.status === 404) return { status: 404, error: NEED_RESTART };
   let data = null;
   try { data = await r.json(); } catch (e) {}
-  if (!r.ok) return { status: r.status, error: (data && data.error) || `The app could not do that (error ${r.status}).` };
+  if (!r.ok) return { status: r.status, data, error: (data && data.error) || `The app could not do that (error ${r.status}).` };
   if (!data) return { status: r.status, error: 'The app sent a reply that could not be read.' };
   return { status: r.status, data };
 }
 
-// If the dialog has been closed, say it to screen readers from the page instead.
-function reportFile(text, bad) {
-  fileStatus(text, bad);
-  if (!$('files').open) announce('say', text);
-}
-
-async function saveCopy(format) {
-  if (!messages.length) return reportFile('There is nothing to save yet. Send a message first.', true);
-  fileStatus('Preparing your copy…');
-  const { data, error } = await sendFileRequest('/api/export', JSON.stringify({ format }));
-  if (error) return reportFile(`Could not save. ${error}`, true);
-  if (typeof data.content !== 'string' || !data.filename) return reportFile('Could not save. The app sent an incomplete file.', true);
-  const url = URL.createObjectURL(new Blob([data.content], { type: format === 'json' ? 'application/json' : 'text/markdown' }));
-  const link = el('a');
-  link.href = url;
-  link.download = data.filename;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  const recordOnly = format === 'json' && data.restorable === false;
-  reportFile(`Download started: ${data.filename}.${recordOnly ? ' This copy cannot be restored here (for example, it is over 10 MB or 10,000 messages), so keep it as a record only.' : ''}`, recordOnly);
-}
+$('backup-all').onclick = async () => {
+  if (backingUp) return;
+  backingUp = true; $('restore-open').hidden = true; syncBackup();
+  fileStatus('Preparing your backup…');
+  const { data, error } = await sendFileRequest('/api/backup/all', '{}');
+  backingUp = false; syncBackup();
+  if (error) return reportFile(`Could not back up. ${error}`, true);
+  if (typeof data.content !== 'string' || !data.filename) return reportFile('Could not back up. The app sent an incomplete file.', true);
+  saveBlob(data.filename, data.content, 'application/json');
+  const recordOnly = data.restorable === false;
+  reportFile(`Download started: ${data.filename}.${recordOnly ? ' This backup cannot be restored here (for example, it is over 10 MB), so keep it as a record only.' : ''}`, recordOnly);
+};
 
 // The obvious checks, so a file that is bound to be refused is not asked about first. The app checks everything.
 function checkFile(raw) {
   let o;
   try { o = JSON.parse(raw); } catch (e) { o = null; }
-  if (!o || o.format !== 'round-table-chat') return { problem: 'That file is not a saved chat that can be restored. Choose a restorable copy (.json).' };
-  if (o.formatVersion !== 1) {
-    return { problem: o.formatVersion > 1 ? 'This chat file was made by a newer version of Round Table. Update the app first.' : 'This chat file has an unknown format version.' };
+  if (!o || typeof o !== 'object' || (o.format !== 'round-table-backup' && o.format !== 'round-table-chat')) {
+    return { problem: 'That file is not a Round Table backup that can be restored. Choose a backup file (.json) saved from this app.' };
   }
-  if (!Array.isArray(o.messages)) return { problem: 'This chat file has no list of messages.' };
-  if (!o.messages.length) return { problem: 'This chat file has no messages.' };
-  if (o.messages.length > MAX_RESTORE_MESSAGES) return { problem: 'This chat file has more than 10,000 messages, so it cannot be restored.' };
-  return { count: o.messages.length };
-}
-
-// Asks the app whether the copy it would make of the current chat could be restored. If it cannot say now,
-// the reply to the restore itself still does.
-async function currentChatRestorable() {
-  if (!messages.length) return true;
-  const { data } = await sendFileRequest('/api/export', JSON.stringify({ format: 'json' }));
-  return !(data && data.restorable === false);
+  if (o.formatVersion !== 1) {
+    return { problem: o.formatVersion > 1 ? 'This file was made by a newer version of Round Table. Update the app first.' : 'This file has an unknown format version.' };
+  }
+  const list = o.format === 'round-table-chat' ? [o] : o.chats;
+  if (!Array.isArray(list) || !list.length) return { problem: 'This backup has no chats.' };
+  if (list.length > MAX_RESTORE_CHATS) return { problem: 'This backup has more than 200 chats, so it cannot be restored.' };
+  let total = 0;
+  for (const c of list) {
+    if (!c || typeof c !== 'object' || !Array.isArray(c.messages)) return { problem: 'A chat in this file has no list of messages.' };
+    if (c.messages.length > MAX_RESTORE_MESSAGES) return { problem: 'A chat in this file has more than 10,000 messages, so it cannot be restored.' };
+    total += c.messages.length;
+  }
+  if (!total) return { problem: 'This backup has no messages.' };
+  return { chats: list.length, messages: total };
 }
 
 async function restoreFrom(file) {
+  $('restore-open').hidden = true; syncBackup();
   if (file.size > MAX_RESTORE_BYTES) return reportFile('That file is larger than 10 MB, so it cannot be restored here.', true);
   let raw;
   try { raw = await file.text(); } catch (e) { return reportFile('Could not read that file. Try choosing it again.', true); }
-  const { count: incoming, problem } = checkFile(raw);
-  if (problem) return reportFile(problem, true);
-  const keepable = await currentChatRestorable();
-  if (roomBusy()) return reportFile('The AIs are answering. Try again when they have finished.', true);
+  const found = checkFile(raw);
+  if (found.problem) return reportFile(found.problem, true);
   const question = [
-    `Replace the current chat (${countText(messages.length)}) with ${countText(incoming)} from this file? A copy of the current chat is saved first. Only restore files you trust: the AIs will read them.`,
-    agents.some(a => /claude/i.test(a.name)) ? 'Warning: Claude can act on this computer, and text in the file could ask it to. Only restore files you made yourself or fully trust.' : '',
-    keepable ? '' : 'The copy of the current chat cannot be restored in the app (for example, it is over 10 MB or 10,000 messages), so you could not switch back to it here.',
-    mock ? 'Practice mode shares your real chat.' : '',
-    participantsOn().some(p => p.type === 'gemini-api') ? 'Gemini is on: the restored chat will be sent to Google on its next turn.' : ''
+    `Add ${chatsText(found.chats)} (${countText(found.messages)}) from this file as new chats? The chat you have open is not changed.`,
+    'Only restore files you made yourself or fully trust: the AIs read them.',
+    agents.some(a => /claude/i.test(a.name)) ? 'Warning: Claude can act on this computer, and text in the file could ask it to.' : '',
+    mock ? 'Practice mode keeps its own chats.' : '',
+    participantsOn().some(p => p.type === 'gemini-api') ? 'Gemini is on: if you open a restored chat and ask something, that chat is sent to Google.' : ''
   ].filter(Boolean).join('\n\n');
   if (!confirm(question)) return reportFile('Nothing was changed.');
   fileStatus('Restoring…');
-  ownRestore = true;
   const { status, data, error } = await sendFileRequest('/api/import', raw);
   if (error) {
-    ownRestore = false;
-    if (status === 409) return reportFile('The AIs are answering. Try again when they have finished.', true);
     if (status === 413) return reportFile('That file is too large to restore here.', true);
     return reportFile(`Could not restore. ${error}`, true);
   }
-  const recordOnly = !!data.backup && data.backupRestorable === false;
-  const backup = data.backup ? ` Previous chat saved in chat-backups/${data.backup}` : '';
-  const warning = recordOnly ? ' (that copy cannot be restored in the app; keep it as a record)' : '';
-  reportFile(`Chat restored, ${countText(data.count)}.${backup}${warning}`, recordOnly);
+  if (Array.isArray(data.chats)) { chats = data.chats; renderChats(); }
+  lastAdded = Array.isArray(data.created) ? data.created : [];
+  const n = lastAdded.length;
+  reportFile(`Added ${chatsText(n)} from the backup`);
+  const first = lastAdded[0];
+  if (first && typeof first.id === 'string') {
+    $('restore-open').hidden = false;
+    $('restore-open').setAttribute('aria-label', `Open ${first.title || 'the added chat'}`);
+  }
+  syncBackup();
 }
 
-$('save-md').onclick = () => saveCopy('md');
-$('save-json').onclick = () => saveCopy('json');
 $('restore').onclick = () => $('restore-file').click();
 $('restore-file').onchange = async () => {
   const input = $('restore-file'), file = input.files[0];
   input.value = ''; // so choosing the same file again still counts
   if (!file || restoring) return;
-  restoring = true; syncRestore();
+  restoring = true; syncBackup();
   try { await restoreFrom(file); }
   finally {
-    restoring = false; syncRestore();
-    if ($('files').open) ($('restore').disabled ? $('fdone') : $('restore')).focus();
+    restoring = false; syncBackup();
+    if ($('backupdlg').open) $('restore').focus();
   }
 };
+$('restore-open').onclick = async () => {
+  const first = lastAdded[0];
+  if (!first || typeof first.id !== 'string' || !canSwitch()) return;
+  $('backupdlg').close();
+  await new Promise(r => setTimeout(r, 0)); // let the dialog finish closing before focus moves on
+  pickChat(first.id);
+};
 
-// The whole transcript was replaced: the append-only feed starts again from nothing.
 let liveTimer;
-function showRestored(list) {
-  const box = $('msgs');
-  const hadFocus = box.contains(document.activeElement) || $('manual').contains(document.activeElement);
-  clearTimeout(liveTimer);
-  box.setAttribute('aria-live', 'off'); // the old conversation is not read out message by message
-  messages = list.slice();
-  shown.length = 0;
-  box.textContent = '';
-  openDetails.clear();
-  unreadReply = unseenPaste = false;
-  pending = []; typing.clear(); pasteTurns.clear();
-  renderTyping(); showManual();
-  renderMessages(false);
-  if (hadFocus) box.focus({ preventScroll:true });
-  liveTimer = setTimeout(() => box.setAttribute('aria-live', 'polite'), 300);
-  // Said once: by the restore request if this page made it, otherwise here.
-  if (ownRestore) { ownRestore = false; return; }
-  const said = `The chat was restored from a file, ${countText(messages.length)}.`;
-  if ($('files').open) fileStatus(said);
-  else announce('say', said);
-}
 
 async function init() {
   const s = await (await fetch('/api/state')).json();
@@ -985,13 +1344,19 @@ async function init() {
   ].filter(Boolean).join(' ');
   $('panel-mode-note').hidden = !(hasModes || manual.length);
   syncParticipants();
-  messages = s.messages.slice();
-  renderMessages(false);
-  setBusy(s.busy);
+  setBusy(!!s.busy);
+  applyState(s, true);
 
   const es = new EventSource('/events');
   es.onmessage = e => {
     const evt = JSON.parse(e.data);
+    if (evt.type === 'chats') { if (Array.isArray(evt.chats)) { chats = evt.chats; renderChats(); } return; }
+    if (evt.type === 'chat-changed') {
+      if (Array.isArray(evt.chats)) chats = evt.chats;
+      if (evt.activeId !== activeId) refetchState(); else renderChats();
+      return;
+    }
+    if (evt.chatId != null && evt.chatId !== activeId) return; // another chat's event
     if (evt.type === 'message') { messages.push(evt.message); renderMessages(true); }
     if (evt.type === 'typing') { pasteTurns.delete(evt.name); evt.on ? typing.set(evt.name, Date.now()) : typing.delete(evt.name); renderTyping(); }
     if (evt.type === 'manual') {
@@ -1003,9 +1368,7 @@ async function init() {
         syncJump();
       }
     }
-    if (evt.type === 'idle') { setBusy(false); pending = []; typing.clear(); pasteTurns.clear(); renderTyping(); showManual(); }
-    if (evt.type === 'restored') showRestored(evt.messages);
-    if (evt.type === 'cleared') { messages = []; openDetails.clear(); unseenPaste = false; renderMessages(true); }
+    if (evt.type === 'idle') { pasting = false; setBusy(false); pending = []; typing.clear(); pasteTurns.clear(); renderTyping(); showManual(); }
   };
 }
 
@@ -1016,9 +1379,17 @@ async function send() {
   const names = seatSwitches().filter(isOn).map(c => c.dataset.name);
   saveAgentSel();
   setBusy(true);
-  let r = {};
-  try { r = await post('/api/ask', { text, agents: names, modes: currentModes(), rounds: Number($('rounds').value) }); } catch (e) { alert('Could not reach the server.'); }
-  if (r.ok) { $('input').value = ''; autoGrow(); } else setBusy(false);
+  const res = await sendFileRequest('/api/ask', JSON.stringify({ chatId: activeId, text, agents: names, modes: currentModes(), rounds: Number($('rounds').value) }));
+  if (res.data && res.data.ok) { $('input').value = ''; autoGrow(); return; }
+  setBusy(false);
+  if (res.status === 409) {
+    await refetchState();
+    // The page moved to another chat: keep what was typed visible, in the box of the chat now open.
+    if (!$('input').value) { $('input').value = text; autoGrow(); }
+    showFlash(`${res.error || 'Could not send that message.'} Your message is still in the box. It was not sent.`);
+    return;
+  }
+  showFlash(res.error || 'Could not send that message.');
 }
 function autoGrow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
 $('input').addEventListener('input', autoGrow);
@@ -1031,11 +1402,9 @@ $('input').addEventListener('keydown', e => {
 });
 $('stop').onclick = async () => {
   stopping = true; renderTyping();
-  let r = {};
-  try { r = await post('/api/stop'); } catch (e) { alert('Could not reach the server.'); }
-  if (!r.ok) { stopping = false; renderTyping(); }
+  const r = await sendFileRequest('/api/stop', JSON.stringify({ chatId: activeId }));
+  if (!(r.data && r.data.ok)) { stopping = false; renderTyping(); if (r.error) showFlash(r.error); }
 };
-$('clear').onclick = () => confirm('Clear the whole transcript?') && post('/api/clear');
 let mcopyReset;
 $('mcopy').onclick = async () => {
   try {
@@ -1074,13 +1443,15 @@ $('msubmit').onclick = async () => {
   const p = pending[0], text = $('mreply').value;
   if (!p || p.id !== shownPasteId || !text.trim()) return; // only ever answer the request on screen
   nextPaste();
-  await post('/api/manual', { id: p.id, text });
+  const r = await sendFileRequest('/api/manual', JSON.stringify({ chatId: activeId, id: p.id, text }));
+  if (r.error) showFlash(r.error);
 };
 $('mskip').onclick = async e => {
   const p = pending[0];
   if (!p || e.detail > 1) return; // a double-click must not also skip the next request
   nextPaste();
-  await post('/api/manual', { id: p.id, text: '' });
+  const r = await sendFileRequest('/api/manual', JSON.stringify({ chatId: activeId, id: p.id, text: '' }));
+  if (r.error) showFlash(r.error);
 };
 init();
 </script>
