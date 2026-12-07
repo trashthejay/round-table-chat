@@ -233,6 +233,38 @@
   #fstatus.bad { padding:8px 12px; border-radius:12px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
   #fstatus.bad:empty { padding:0; border:0; }
 
+  /* Automatic backup (inside the Backup dialog) */
+  #cloud { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+  #cloud h3 { margin:0 0 6px; font-size:.95rem; }
+  #cloud p { margin:6px 0 0; font-size:.82rem; line-height:1.45; overflow-wrap:anywhere; }
+  #cloud .muted { color:var(--muted); font-size:.75rem; }
+  #cloud ol { margin:8px 0 0; padding-left:20px; font-size:.82rem; line-height:1.45; }
+  #cloud li { margin:4px 0; overflow-wrap:anywhere; }
+  #cloud code { padding:1px 5px; border-radius:6px; background:var(--subtle); font-size:.8rem; overflow-wrap:anywhere; }
+  #cloud .btn { padding:8px 14px; }
+  #cloud .btn-row { margin-top:10px; }
+  #cloud .ok { color:#1F6B43; font-weight:600; }
+  .cnote { margin-top:8px; padding:8px 12px; border-radius:12px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); font-size:.82rem; overflow-wrap:anywhere; }
+  .cnote .btn { margin-top:6px; min-height:44px; border-color:var(--amber-line); color:var(--amber-ink); }
+  #cmsg { margin:8px 0 0; font-size:.84rem; overflow-wrap:anywhere; }
+  #cmsg:empty { margin:0; }
+  #cloud details { margin-top:6px; font-size:.78rem; color:var(--muted); }
+  #cloud details summary { cursor:pointer; min-height:24px; }
+  #cmsg.bad { padding:8px 12px; border-radius:12px; background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink); }
+  .codebox { margin-top:8px; padding:12px; border-radius:12px; border:2px solid var(--navy); background:var(--subtle); font:700 1.15rem/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.06em; word-spacing:.4em; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; text-align:center; }
+  .cinput { display:block; width:100%; min-height:44px; margin-top:6px; padding:8px 12px; border-radius:12px; border:1px solid var(--line2); background:var(--surface); font:600 1rem ui-monospace,SFMono-Regular,Menlo,monospace; }
+  #cloud label { display:block; margin-top:10px; font-size:.82rem; font-weight:600; }
+  .snaps { list-style:none; margin:8px 0 0; padding:0; border:1px solid var(--line); border-radius:12px; }
+  .snaps li { margin:0; padding:8px 10px; border-bottom:1px solid var(--line); }
+  .snaps li:last-child { border-bottom:0; }
+  .snaps .st { display:block; font-size:.86rem; font-weight:600; overflow-wrap:anywhere; }
+  .snaps .sm { display:block; font-size:.75rem; color:var(--muted); }
+  .snaps .btn { margin-top:6px; }
+  .spin { display:inline-block; width:12px; height:12px; margin-right:8px; vertical-align:-1px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:cspin .8s linear infinite; }
+  @keyframes cspin { to { transform:rotate(360deg); } }
+  #backup { position:relative; }
+  #backup-dot { position:absolute; top:10px; right:12px; width:10px; height:10px; border-radius:50%; background:var(--amber-line); border:2px solid var(--amber-ink); }
+
   @media (max-width:600px) {
     header { padding:4px 8px 4px 10px; }
     #log { padding:16px 14px 12px; }
@@ -285,11 +317,11 @@
   <ul id="chatlist"></ul>
   <div class="nav-foot">
     <p>Each AI only sees about the last 24,000 characters of this chat.</p>
-    <button type="button" class="btn" id="backup" aria-haspopup="dialog" aria-expanded="false" aria-controls="backupdlg">Backup</button>
+    <button type="button" class="btn" id="backup" aria-haspopup="dialog" aria-expanded="false" aria-controls="backupdlg">Backup<span id="backup-dot" aria-hidden="true" hidden></span><span class="sr-only" id="backup-dot-text" hidden>, needs attention</span></button>
   </div>
 </nav>
 <main class="col" id="col">
-<div class="flash" id="flash" hidden><span id="flash-text"></span><button type="button" class="btn quiet" id="flash-x">Dismiss</button></div>
+<div class="flash" id="flash" hidden><span id="flash-text"></span> <button type="button" class="btn quiet" id="flash-x">Dismiss</button></div>
 <div id="log">
   <div class="feed">
     <div id="msgs" role="log" aria-live="polite" aria-label="Conversation" tabindex="-1"></div>
@@ -382,6 +414,18 @@
   <p class="panel-note">Saved files are not locked or encrypted. Put them only somewhere you trust.</p>
   <p class="panel-note">Only restore files you made yourself or fully trust: the AIs read them.<span id="claude-warn"> Claude can act on this computer, and text in a file could ask it to.</span></p>
   <p class="panel-note gem" id="backup-gemini-note" hidden>Gemini is on: if you open a restored chat and ask something, that chat is sent to Google.</p>
+  <section id="cloud" aria-labelledby="cloud-h">
+    <h3 id="cloud-h">Automatic backup</h3>
+    <div id="cloud-main"><p class="muted">Checking…</p></div>
+    <div id="cloud-snaps" hidden>
+      <p id="snaps-h" class="muted" tabindex="-1">The latest backup of each chat, newest first</p>
+      <ul class="snaps" id="snaps-list" aria-labelledby="snaps-h"></ul>
+      <div class="btn-row"><button type="button" class="btn" id="snaps-more" hidden>Show more</button></div>
+    </div>
+    <p id="cmsg" role="status"></p>
+    <details id="cdetail" hidden><summary>Details</summary><p id="cdetail-text" class="muted"></p></details>
+    <div class="btn-row"><button type="button" class="btn primary" id="cloud-open" hidden>Open</button></div>
+  </section>
 </dialog>
 
 <script>
@@ -863,7 +907,7 @@ function placeBackup() {
   d.style.setProperty('--pb', (window.innerHeight - r.top + 8) + 'px');
 }
 wireSheet($('panel'), $('who'), $('done'), placePanel);
-wireSheet($('backupdlg'), $('backup'), $('fdone'), () => { if (!restoring) { fileStatus(''); $('restore-open').hidden = true; } syncBackup(); placeBackup(); });
+wireSheet($('backupdlg'), $('backup'), $('fdone'), () => { if (!restoring) { fileStatus(''); $('restore-open').hidden = true; } syncBackup(); placeBackup(); openCloud(); });
 new ResizeObserver(() => fitWhoLabel(participantsOn())).observe($('who'));
 
 // ---- Chats: state shared by the list, the menu and the backup dialog ----
@@ -1321,6 +1365,409 @@ $('restore-open').onclick = async () => {
   pickChat(first.id);
 };
 
+// ---- Automatic backup (cloud). Everything is drawn with textContent; the server says what is possible. ----
+let cloud = null;            // last status from /api/cloud/status, null until known
+let cloudBusy = '';          // '', 'enable', 'confirm', 'backup', 'snaps', 'restore', 'dismiss'
+let cloudStage = '';         // 'code' while the recovery code is on screen
+let recoveryCode = null;     // lives only from "Turn on" until a correct confirm
+let snapsOpen = false, snapsData = null, snapsErr = '', snapsCursor = null, cloudAdded = null, lastCloudLine = '';
+// One fixed plain-English message per error code. What the server said word for word is only offered behind "Details".
+const CLOUD_ERRORS = {
+  NOT_CONFIGURED: 'Cloud backup is not set up yet. Follow the steps in this section.',
+  KEY_MISSING: 'The backup key was not found on this Mac. Type your recovery code to bring it back.',
+  KEY_BACKEND: 'This Mac would not let the app store or read the key. Nothing was uploaded.',
+  NET: 'Could not reach the cloud. Check your internet connection and try again.',
+  AUTH: 'The cloud refused the database token. Run node setup-backup.js again with a new token.',
+  TOO_LARGE: 'That chat is too large to back up or restore.',
+  DECRYPT_FAILED: 'This copy could not be unlocked with the key on this Mac.',
+  BAD_STATE: 'That cannot be done right now. Close and reopen this dialog, then try again.',
+  RATE_LIMITED: 'Too many requests or one is already running. Wait a moment and try again.',
+  BAD_REQUEST: 'The app could not do that. Check what you typed or picked and try again.'
+};
+const GENERIC_ERROR = 'Something went wrong with cloud backup. Your chats on this Mac are not affected.';
+// server = the database answered with an error (HTTP 5xx), which is different from having no connection.
+const errorText = (code, server) => code === 'NET' && server ? 'Turso had a problem. It will be tried again.' : (CLOUD_ERRORS[code] || GENERIC_ERROR);
+const SETUP_CMD = 'node setup-backup.js';
+
+async function cloudReq(method, url, body) {
+  let r;
+  try { r = await fetch(url, method === 'GET' ? undefined : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+  catch (e) { return { ok: false, code: 'NET', error: 'Could not reach the app. Check that it is still running. If you have just updated it, quit and reopen the app.' }; }
+  if (r.status === 404) return { ok: false, code: 'OLD', error: NEED_RESTART };
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (data && data.ok !== false && r.ok) return { ok: true, data };
+  const code = data && data.code;
+  const detail = data && typeof data.message === 'string' && data.message ? data.message : `The app answered with error ${r.status}.`;
+  return { ok: false, code, error: errorText(code, data && data.server), detail };
+}
+function cloudMsg(text, bad, detail) {
+  $('cmsg').classList.toggle('bad', !!bad);
+  announce('cmsg', text);
+  const d = $('cdetail');
+  d.open = false;
+  d.hidden = !detail;
+  $('cdetail-text').textContent = detail || '';
+  const inline = document.getElementById('cline-details');
+  if (inline) inline.hidden = !!detail; // one Details at a time
+}
+const mb = n => typeof n === 'number' ? (n < 100000 ? '<0.1' : (n / 1048576).toFixed(1)) + ' MB' : 'unknown';
+const gb = n => typeof n === 'number' ? (n / 1073741824).toFixed(1) + ' GB' : 'unknown';
+function ago(ms) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 60) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'} ago`;
+  const h = Math.round(m / 60);
+  if (h < 48) return `${h} ${h === 1 ? 'hour' : 'hours'} ago`;
+  const d = Math.round(h / 24);
+  return `${d} days ago`;
+}
+function cloudLine(c) {
+  // Blocking states are shown by their own warning, so they add no second line and never read as healthy.
+  if (c.paused) return '';
+  const parts = [];
+  const e = c.lastError;
+  if (e && e.code === 'NET') parts.push(e.server ? 'Turso had a problem, will retry' : 'Waiting for connection');
+  else if (e && !(c.keyMissing && e.code === 'KEY_MISSING')) parts.push(`Backup needs attention: ${(e.code === 'BAD_REQUEST' ? 'some chats could not be backed up and will be tried again' : errorText(e.code)).replace(/[.\s]+$/, '')}`);
+  if (c.keyMissing) return parts.join('. ');
+  if (typeof c.lastBackupAt === 'number' && c.lastBackupAt > 0) parts.push(`Last backed up ${ago(c.lastBackupAt)}`);
+  else if (!c.lastError) parts.push('Not backed up yet');
+  return parts.join('. ');
+}
+function syncDot() {
+  const need = !!(cloud && cloud.available && ((cloud.notices && cloud.notices.length) || cloud.lastError || cloud.paused || cloud.keyMissing));
+  $('backup-dot').hidden = !need;
+  $('backup-dot-text').hidden = !need;
+}
+async function copyText(text, okMsg, node) {
+  try { await navigator.clipboard.writeText(text); cloudMsg(okMsg); }
+  catch (e) {
+    if (node) { const r = document.createRange(); r.selectNodeContents(node); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    cloudMsg('Copy failed. The text is selected: press Control or Command and C.', true);
+  }
+}
+const cbtn = (id, label, cls, onclick) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.id = id; b.onclick = onclick; return b; };
+function cpara(text, cls) { return el('p', cls || '', text); }
+
+function confirmPanel(label) {
+  const box = el('div');
+  const lab = el('label', '', label || 'Type the recovery code here to confirm you saved it');
+  lab.htmlFor = 'cphrase';
+  const inp = el('input', 'cinput');
+  inp.id = 'cphrase'; inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
+  inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off');
+  inp.setAttribute('aria-describedby', 'cmsg');
+  inp.disabled = cloudBusy === 'confirm';
+  const go = cbtn('cconfirm', cloudBusy === 'confirm' ? 'Checking…' : 'Confirm', 'primary', confirmCode);
+  go.disabled = cloudBusy === 'confirm';
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); confirmCode(); } };
+  const row = el('div', 'btn-row'); row.append(go);
+  box.append(lab, inp, row);
+  return box;
+}
+
+function keepFocus(id) {
+  const a = document.activeElement;
+  if ($('backupdlg').open && (!a || a === document.body || a === $('backupdlg'))) { const n = $(id); if (n && !n.disabled) n.focus(); }
+}
+function renderCloud() {
+  const main = $('cloud-main');
+  // Demo mode has no cloud backup at all: the whole section stays out of sight.
+  if (mock || (cloud && cloud.demo)) { $('cloud').hidden = true; syncDot(); return; }
+  $('cloud').hidden = false;
+  // Keep the recovery code and the half-typed confirmation exactly as they are while it is on screen.
+  if (cloudStage === 'code' && main.querySelector('#ccode')) { syncDot(); return; }
+  const had = document.activeElement && main.contains(document.activeElement) ? document.activeElement.id : '';
+  main.textContent = '';
+  const c = cloud;
+  if (!c) { main.append(cpara('Checking…', 'muted')); return; }
+  if (!c.available) {
+    main.append(cpara('Cloud backup is not set up.'));
+    main.append(cpara('It saves an encrypted copy of your chats online, so a lost or broken Mac does not lose them. To set it up:', 'muted'));
+    const ol = el('ol');
+    const l1 = el('li', '', 'Create a free Turso database and a database token in your own personal account.');
+    const l2 = el('li');
+    l2.append('In Terminal, run ', el('code', '', SETUP_CMD), ' from the Round Table folder and paste the token only there, never in this chat.');
+    const l3 = el('li', '', 'Restart the app, then open this dialog.');
+    ol.append(l1, l2, l3);
+    main.append(ol);
+    const row = el('div', 'btn-row');
+    row.append(cbtn('ccopycmd', 'Copy the command', '', () => copyText(SETUP_CMD, 'Command copied')));
+    main.append(row);
+  } else if (!c.enabled && cloudStage !== 'code') {
+    main.append(cpara('Backups are encrypted on this Mac before they are uploaded. If this Mac is lost, the cloud copy cannot be read without the recovery code. Nothing is ever deleted automatically.'));
+    const b = cbtn('cenable', cloudBusy === 'enable' ? 'Turning on…' : 'Turn on encrypted backup', 'primary', enableCloud);
+    b.disabled = !!cloudBusy;
+    const row = el('div', 'btn-row'); row.append(b);
+    main.append(row);
+    // A new Mac: the recovery code from the other Mac brings the existing cloud backups here.
+    main.append(cpara('Already use encrypted backup on another Mac? Type your recovery code to connect this Mac to it.', 'muted'));
+    main.append(confirmPanel('Recovery code from your other Mac'));
+  } else if (cloudStage === 'code') {
+    // Rebuilt only if the code box is missing (it never is while the code exists).
+    main.append(codePanel());
+  } else if (!c.keyConfirmed) {
+    main.append(cpara('Backup is turned on but not finished. Type your recovery code to finish. Nothing is uploaded until you do.'));
+    const again = cbtn('cshowcode', cloudBusy === 'enable' ? 'Showing…' : 'Show my recovery code again', '', enableCloud);
+    again.disabled = !!cloudBusy;
+    const arow = el('div', 'btn-row'); arow.append(again);
+    main.append(arow, confirmPanel());
+  } else {
+    activeCloud(main, c);
+  }
+  if (had) { const n = document.getElementById(had); if (n && main.contains(n) && !n.disabled) n.focus(); }
+  syncDot();
+}
+
+function codePanel() {
+  const box = el('div');
+  box.append(cpara('Your recovery code', 'ok'));
+  const code = el('div', 'codebox', recoveryCode || '');
+  code.id = 'ccode'; code.tabIndex = -1;
+  code.setAttribute('role', 'group'); code.setAttribute('aria-label', 'Your recovery code');
+  const warn = el('div', 'cnote', 'Save this somewhere outside this Mac, like a password manager. You can show it again until you confirm it, never after.');
+  const row = el('div', 'btn-row');
+  row.append(cbtn('ccopycode', 'Copy code', '', () => copyText(recoveryCode || '', 'Recovery code copied. Paste it into your password manager.', code)));
+  box.append(code, warn, row,
+    cpara('Copying leaves the code on your clipboard; paste it into your password manager, then copy something else.', 'muted'),
+    cpara('You can also write it down or print this box. Without it, a lost Mac means the cloud copy cannot be read.', 'muted'), confirmPanel());
+  return box;
+}
+
+let blockFocused = false;
+function activeCloud(main, c) {
+  const paused = c.paused === 'key-mismatch';
+  // A blocking state comes first, once, with the recovery code box right under it. It has no Dismiss button.
+  if (c.keyMissing || paused) {
+    const warn = el('div', 'cnote', c.keyMissing
+      ? 'The backup key is not on this Mac any more (for example after a new Mac or a cleared Keychain). Nothing can be backed up or restored until it is back. Type your recovery code in the box below to bring it back.'
+      : "Backups are paused because this Mac's backup record and the cloud copy do not match, so nothing new is written until that is sorted out. Type your recovery code below, or press Back up now to check again.");
+    warn.id = 'cblock';
+    warn.setAttribute('role', 'alert');
+    warn.setAttribute('aria-label', c.keyMissing ? 'Backup key missing' : 'Backups paused');
+    main.append(warn, confirmPanel('Your recovery code'));
+    // Focus goes to the recovery code box once, when this state first appears with the window open; not on every refresh.
+    if (!blockFocused && $('backupdlg').open) {
+      const box = main.querySelector('#cphrase');
+      if (box && !box.disabled) { blockFocused = true; box.focus(); }
+    }
+  } else blockFocused = false;
+  const line = cloudLine(c);
+  if (line) {
+    const st = el('p', c.lastError && c.lastError.code !== 'NET' ? 'cnote' : '', line);
+    st.id = 'cline';
+    main.append(st);
+  }
+  if (!paused && !(c.keyMissing && c.lastError && c.lastError.code === 'KEY_MISSING') && c.lastError && c.lastError.message && c.lastError.code !== 'NET') {
+    const d = el('details'); d.id = 'cline-details'; d.hidden = !$('cdetail').hidden; // one Details at a time
+    d.append(el('summary', '', 'Details'), el('p', 'muted', c.lastError.message));
+    main.append(d);
+  }
+  if (c.restoreTested && !paused && !c.keyMissing) main.append(cpara('Restore test passed', 'ok'));
+  else if (!paused && !c.keyMissing) main.append(cpara('Restore test: not done yet. It runs after the first backup.', 'muted'));
+  main.append(cpara(c.keyBackend === 'keychain' ? 'Key stored in the Mac Keychain' : c.keyBackend === 'file' ? 'Key stored in a protected file' : 'Key location unknown', 'muted'));
+  for (const n of (c.notices || [])) {
+    if (n.kind === 'key-mismatch') continue; // blocking: shown above, never as a dismissible notice
+    const box = el('div', 'cnote', n.message || 'Please check your backup.');
+    box.setAttribute('role', 'group');
+    const d = cbtn(`cdismiss-${n.kind}`, 'Dismiss', '', () => dismissNotice(n.kind));
+    d.setAttribute('aria-label', `Dismiss: ${n.message || n.kind}`);
+    d.disabled = cloudBusy === 'dismiss';
+    box.append(' ', d);
+    main.append(box);
+  }
+  main.append(cpara(`Chats on this Mac: ${mb(c.localBytes)} · Cloud copy: ${mb(c.remoteBytes)} · Free space: ${gb(c.freeBytes)}`, 'muted'));
+  const row = el('div', 'btn-row');
+  const now = cbtn('cbackup', '', 'primary', backupNow);
+  if (cloudBusy === 'backup') { now.append(el('span', 'spin'), 'Backing up…'); now.setAttribute('aria-busy', 'true'); }
+  else now.textContent = 'Back up now';
+  now.disabled = cloudBusy === 'backup';
+  const rs = cbtn('crestore', snapsOpen ? 'Hide cloud backups' : 'Restore from cloud', '', toggleSnaps);
+  rs.setAttribute('aria-expanded', String(snapsOpen));
+  rs.setAttribute('aria-controls', 'cloud-snaps');
+  rs.disabled = cloudBusy === 'snaps' || cloudBusy === 'restore';
+  row.append(now, rs);
+  main.append(row);
+}
+
+function renderSnaps() {
+  const box = $('cloud-snaps'), list = $('snaps-list'), more = $('snaps-more');
+  box.hidden = !snapsOpen;
+  list.textContent = '';
+  more.hidden = true;
+  if (!snapsOpen) return;
+  const items = snapsData || [];
+  if (snapsErr) { list.append(el('li', 'sm', snapsErr)); }
+  else if (cloudBusy === 'snaps' && !items.length) { list.append(el('li', 'sm', 'Loading…')); return; }
+  else if (!items.length) { list.append(el('li', 'sm', 'No backups in the cloud yet.')); return; }
+  for (const s of items) {
+    const li = el('li');
+    const title = s.title || 'Untitled chat';
+    const when = typeof s.createdAt === 'number' ? new Date(s.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Unknown date';
+    const size = typeof s.size === 'number' ? (s.size < 1024 * 1024 ? Math.max(1, Math.round(s.size / 1024)) + ' KB' : mb(s.size)) : '';
+    li.append(el('span', 'st', title), el('span', 'sm', [when, countText(s.messageCount || 0), size].filter(Boolean).join(' · ')));
+    const b = cbtn(`csnap-${s.id}`, 'Restore as new chat', '', () => restoreSnap(s.id, title));
+    b.setAttribute('aria-label', `Restore as new chat: ${title}, ${when}`);
+    b.disabled = cloudBusy === 'restore' || cloudBusy === 'snaps';
+    li.append(b);
+    list.append(li);
+  }
+  if (snapsCursor) {
+    more.hidden = false;
+    more.disabled = cloudBusy === 'snaps' || cloudBusy === 'restore';
+    more.textContent = cloudBusy === 'snaps' ? 'Loading…' : 'Show more';
+  }
+}
+
+async function fetchCloud(quiet) {
+  const r = await cloudReq('GET', '/api/cloud/status');
+  if (!r.ok) {
+    if (!quiet) { cloud = null; $('cloud-main').textContent = ''; $('cloud-main').append(cpara(r.code === 'OLD' ? NEED_RESTART : 'Could not check cloud backup. ' + r.error, 'muted')); }
+    return;
+  }
+  setCloud(r.data);
+}
+let holdStatusUntil = 0;
+function setCloud(st) {
+  if (!st || typeof st !== 'object') return;
+  const first = !cloud;
+  cloud = st;
+  if (cloudStage === 'code' && !recoveryCode) cloudStage = '';
+  renderCloud(); syncDot();
+  if (snapsOpen) renderSnaps();
+  const line = st.available && st.enabled && st.keyConfirmed ? (st.paused ? "Backups are paused: this Mac's backup record and the cloud copy do not match" : cloudLine(st)) : '';
+  // Say a changed status once, politely; a relative time ("3 minutes ago") moving on is not news.
+  const key = line.replace(/Last backed up .*$/, '').trim() + '|' + (st.lastBackupAt || 0);
+  // Do not talk over a message about something the user just did (for example "Backup is working again.").
+  if (!first && line && key !== lastCloudLine && $('backupdlg').open && Date.now() >= holdStatusUntil) announce('cmsg', line);
+  lastCloudLine = key;
+}
+
+async function enableCloud() {
+  if (cloudBusy) return;
+  cloudBusy = 'enable'; cloudMsg(''); renderCloud();
+  const r = await cloudReq('POST', '/api/cloud/enable', {});
+  cloudBusy = '';
+  if (!r.ok || typeof r.data.recoveryCode !== 'string') { renderCloud(); if (!r.ok && r.code === 'BAD_STATE' && r.detail) return cloudMsg(r.detail, true); return cloudMsg(`Could not show the recovery code. ${r.ok ? 'The app sent no recovery code.' : r.error}`, true, r.ok ? '' : r.detail); }
+  recoveryCode = r.data.recoveryCode; cloudStage = 'code';
+  $('cloud-main').textContent = '';
+  $('cloud-main').append(codePanel());
+  cloudMsg('Recovery code shown. Save it outside this Mac, then type it below to confirm.');
+  $('ccode').focus();
+}
+async function confirmCode() {
+  if (cloudBusy) return;
+  const inp = $('cphrase');
+  const typed = inp ? inp.value.trim() : '';
+  if (!typed) { cloudMsg('Type or paste the recovery code first.', true); if (inp) inp.focus(); return; }
+  const resumed = !!(cloud && cloud.enabled && (cloud.keyMissing || cloud.paused)); // typed to fix a missing or wrong key, not a first set-up
+  cloudBusy = 'confirm'; inp.disabled = true; $('cconfirm').disabled = true; cloudMsg('Checking…');
+  const r = await cloudReq('POST', '/api/cloud/confirm-phrase', { code: typed });
+  cloudBusy = '';
+  if (!r.ok) {
+    inp.disabled = false; $('cconfirm').disabled = false; $('cconfirm').textContent = 'Confirm';
+    const fresh = cloud && !cloud.enabled; // typed on a Mac that has no key yet
+    const text = r.code === 'BAD_REQUEST' || !r.code ? (fresh ? 'That code does not open the cloud backups. Check it against the one you saved and try again.' : 'That code does not match. Check it against the one you saved and try again.')
+      : fresh && r.code === 'BAD_STATE' ? 'There is no backup in the cloud to connect to yet. Use Turn on encrypted backup to start one.' : r.error;
+    cloudMsg(text, true, r.code === 'BAD_REQUEST' ? '' : r.detail);
+    inp.focus(); inp.select();
+    return;
+  }
+  // The code must not outlive this moment in the page.
+  recoveryCode = null; cloudStage = ''; cloudAdded = null;
+  if ($('ccode')) $('ccode').textContent = '';
+  inp.value = '';
+  $('cloud-main').textContent = '';
+  cloudMsg(resumed ? 'Backup is working again.' : 'Backup is on. Your first backup will start shortly.');
+  holdStatusUntil = Date.now() + 8000;
+  await fetchCloud(true);
+  const b = $('cbackup'); if (b && $('backupdlg').open) b.focus();
+}
+async function backupNow() {
+  if (cloudBusy) return;
+  cloudBusy = 'backup'; cloudMsg('Backing up…'); renderCloud();
+  const r = await cloudReq('POST', '/api/cloud/backup-now', {});
+  cloudBusy = '';
+  await fetchCloud(true); renderCloud(); keepFocus('cbackup');
+  if (!r.ok) return cloudMsg(`Could not back up. ${r.error}`, true, r.detail);
+  const up = r.data.uploaded | 0, bad = r.data.failed | 0;
+  if (bad) return cloudMsg(`${up ? `Backed up ${chatsText(up)}. ` : ''}${bad === 1 ? 'One chat' : `${bad} chats`} could not be backed up and will be tried again.`, true);
+  cloudMsg(up ? `Backed up ${chatsText(up)}.` : 'Everything is already backed up.');
+}
+async function loadSnaps(more) {
+  const cursor = more ? snapsCursor : null;
+  cloudBusy = 'snaps'; cloudMsg('');
+  renderCloud(); renderSnaps();
+  const r = await cloudReq('GET', '/api/cloud/snapshots' + (cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''));
+  cloudBusy = '';
+  let detail = '';
+  const before = (snapsData || []).length;
+  if (r.ok && Array.isArray(r.data.snapshots)) {
+    snapsErr = '';
+    snapsData = (more ? (snapsData || []) : []).concat(r.data.snapshots);
+    snapsCursor = typeof r.data.nextCursor === 'string' && r.data.nextCursor ? r.data.nextCursor : null;
+  } else { snapsErr = r.ok ? 'The app sent a reply that could not be read.' : `Could not load your cloud backups. ${r.error}`; detail = r.ok ? '' : r.detail; }
+  renderCloud(); renderSnaps();
+  if (snapsErr) cloudMsg(snapsErr, true, detail);
+  else cloudMsg(`${snapsData.length} ${snapsData.length === 1 ? 'chat' : 'chats'} with backups shown.${snapsCursor ? ' Use Show more for older chats.' : ''}`);
+  if (more && !snapsErr && snapsData.length > before) { const b = $('snaps-list').children[before] && $('snaps-list').children[before].querySelector('button'); if (b) b.focus(); }
+  else if (!more) $('snaps-h').focus();
+}
+async function toggleSnaps() {
+  if (cloudBusy) return;
+  if (snapsOpen) { snapsOpen = false; renderSnaps(); renderCloud(); const b = $('crestore'); if (b) b.focus(); return; }
+  snapsOpen = true; snapsErr = ''; snapsData = null; snapsCursor = null; cloudAdded = null; $('cloud-open').hidden = true;
+  await loadSnaps(false);
+}
+$('snaps-more').onclick = () => { if (!cloudBusy && snapsCursor) loadSnaps(true); };
+async function restoreSnap(id, title) {
+  if (cloudBusy) return;
+  cloudBusy = 'restore'; $('cloud-open').hidden = true; cloudMsg('Restoring…'); renderCloud(); renderSnaps();
+  const r = await cloudReq('POST', '/api/cloud/restore', { id });
+  cloudBusy = ''; renderCloud(); renderSnaps(); keepFocus('crestore');
+  if (!r.ok) return cloudMsg(`Could not restore. ${r.error}`, true, r.detail);
+  if (Array.isArray(r.data.chats)) { chats = r.data.chats; renderChats(); }
+  cloudAdded = Array.isArray(r.data.created) ? r.data.created : [];
+  const n = cloudAdded.length;
+  cloudMsg(`Added ${chatsText(n)}`);
+  const first = cloudAdded[0];
+  if (first && typeof first.id === 'string') {
+    const o = $('cloud-open');
+    o.hidden = false;
+    o.setAttribute('aria-label', `Open ${first.title || title || 'the added chat'}`);
+    o.disabled = !canSwitch(); o.title = canSwitch() ? '' : WAIT_REASON;
+    o.focus();
+  }
+}
+$('cloud-open').onclick = async () => {
+  const first = cloudAdded && cloudAdded[0];
+  if (!first || typeof first.id !== 'string' || !canSwitch()) return;
+  $('backupdlg').close();
+  await new Promise(r => setTimeout(r, 0));
+  pickChat(first.id);
+};
+async function dismissNotice(kind) {
+  if (cloudBusy) return;
+  cloudBusy = 'dismiss'; renderCloud();
+  const r = await cloudReq('POST', '/api/cloud/dismiss', { kind });
+  cloudBusy = '';
+  if (!r.ok) { renderCloud(); return cloudMsg(`Could not dismiss that. ${r.error}`, true, r.detail); }
+  if (cloud && Array.isArray(cloud.notices)) cloud.notices = cloud.notices.filter(n => n.kind !== kind);
+  renderCloud(); cloudMsg('Notice dismissed');
+  const b = $('cbackup'); if (b) b.focus();
+  fetchCloud(true);
+}
+function openCloud() {
+  if (mock) { $('cloud').hidden = true; return; } // demo mode: no cloud backup, no request
+  cloudMsg('');
+  if (!cloud) renderCloud();
+  fetchCloud(false);
+}
+setInterval(() => { if ($('backupdlg').open && cloud && cloud.enabled && cloudStage !== 'code') renderCloud(); }, 60000);
+// The recovery code is shown only once, so do not let a reload throw it away silently.
+window.addEventListener('beforeunload', e => { if (cloudStage === 'code' && recoveryCode) { e.preventDefault(); e.returnValue = ''; } });
+
 let liveTimer;
 
 async function init() {
@@ -1347,9 +1794,11 @@ async function init() {
   setBusy(!!s.busy);
   applyState(s, true);
 
+  fetchCloud(true);
   const es = new EventSource('/events');
   es.onmessage = e => {
     const evt = JSON.parse(e.data);
+    if (evt.type === 'cloud') { if (evt.status) setCloud(Object.assign({}, cloud || {}, evt.status)); else fetchCloud(true); return; }
     if (evt.type === 'chats') { if (Array.isArray(evt.chats)) { chats = evt.chats; renderChats(); } return; }
     if (evt.type === 'chat-changed') {
       if (Array.isArray(evt.chats)) chats = evt.chats;

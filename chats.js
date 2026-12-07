@@ -74,8 +74,26 @@ class ChatStore {
     this.dir = path.resolve(dir);
     this.redact = redact;
     this.cache = new Map(); // id -> { key, summary }
+    this.listeners = new Set();
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     try { fs.chmodSync(this.dir, 0o700); } catch { /* not ours to change */ }
+  }
+
+  // Tells fn({ chatId, kind: 'save'|'delete'|'rename' }) after each successful write or delete. Returns an unsubscribe function.
+  // fn is never awaited and can never break a save: errors (also from a returned promise) are swallowed.
+  onChange(fn) {
+    if (typeof fn !== 'function') return () => {};
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+
+  emit(chatId, kind) {
+    for (const fn of [...this.listeners]) {
+      try {
+        const r = fn({ chatId, kind });
+        if (r && typeof r.then === 'function') r.then(undefined, () => {});
+      } catch { /* a listener must never break a chat write */ }
+    }
   }
 
   // The only place a path is made: the id must have the exact shape, and the result must be directly inside the folder.
@@ -151,7 +169,7 @@ class ChatStore {
 
   // Saves a chat. A new file is made only when create is true and the name is free; an existing file is never
   // replaced by a "create", and a file that has gone is never made again by an ordinary save (returns false).
-  save(chat, { create = false } = {}) {
+  save(chat, { create = false, kind = 'save' } = {}) {
     const file = this.file(chat.id);
     let exists = false;
     try {
@@ -169,6 +187,7 @@ class ChatStore {
       id: chat.id, title: r(chat.title), createdAt: chat.createdAt, updatedAt: chat.updatedAt,
       messages: chat.messages.map(m => ({ id: m.id, author: r(m.author), role: m.role, text: r(m.text), ts: isTime(m.ts) ? m.ts : 0 })),
     }, null, 2));
+    this.emit(chat.id, kind === 'rename' ? 'rename' : 'save');
     return true;
   }
 
@@ -177,6 +196,7 @@ class ChatStore {
     fs.rmSync(file, { force: true });
     fs.rmSync(`${file}.tmp`, { force: true });
     this.cache.delete(id);
+    this.emit(id, 'delete');
   }
 
   // Moves an old transcript.json into the chat list, once. Returns a notice for the page, or null.

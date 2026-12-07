@@ -143,6 +143,51 @@ The chat list is on the left. The open chat is highlighted.
 - **Only restore files you made yourself or fully trust**, because the AIs read the restored messages. Claude can act on this computer (Round Table does not restrict its tools), and text in a file could ask it to. Gemini sends the chat history to Google.
 - After updating the app, **quit and open it again** so that the chat list works.
 
+## Cloud backup (optional)
+
+**What it does.** It copies your chats, in the background, to a small online database that you own (at Turso, a database service). If this Mac is lost or broken, your chats are still there. It is off unless you set it up, and it never runs in demo mode.
+
+**It is encrypted on this Mac first.** Each chat is locked with a secret key before it leaves your computer. Turso only ever stores scrambled data and cannot read your chats or their names.
+
+**What Turso can still see.** Encryption hides what is in your chats, but not that they exist. Turso can still see when backups happen, how big they are, how many chats you have, which backups belong to the same chat (without knowing which chat it is), and when you are active. A malicious or compromised Turso could also withhold backups or hand back an older copy (a roll-back). The app checks that the newest backup is still there and still opens, and tells you if it is not, but it cannot force the service to keep your data. When you create the database token, scope it to this one database only, so it cannot touch anything else in your Turso account.
+
+**The recovery code.** When you turn backup on, the app shows a recovery code in a box. It is the key to your backup, written in letters and numbers. **Save it outside this Mac** (a password manager or a printed page). Copying it leaves the code on your clipboard, so paste it into your password manager and then copy something else. If you lose both the code and this Mac, your backup cannot be opened by anyone, including you. The app asks you to type the code back before backing up starts, so you know you saved it correctly. Until you have typed it back, **Show my recovery code again** shows the same code (it never makes a new one if you click twice, open a second tab, or lose the first view). Once you have confirmed it, it is never shown again.
+
+**Set up, step by step**
+1. Create a free personal database at Turso, and create a database token for it (a secret password for that database).
+2. In Terminal, in the Round Table folder, run `node setup-backup.js`. Paste the database address, then the token (it is hidden as you type). This saves a private file at `~/.config/round-table/turso.json`.
+3. Quit and open Round Table again.
+4. Open **Backup**, choose **Turn on encrypted backup**, and save the recovery code outside this Mac.
+5. Type the recovery code back to confirm. The first backup then runs, and the app tests that it can read it back. Until that test passes, the app does not say it passed.
+
+**How it behaves**
+- A chat is saved about 30 seconds after you stop changing it, and at most once every 10 minutes per chat. The app also checks everything shortly after it starts, every hour, and once a day. Unchanged chats are skipped. When you quit, waiting chats are saved if there is time.
+- If you are offline, the app says "Waiting for connection". If Turso itself has a problem, it says "Turso had a problem, will retry". Either way it keeps trying quietly, waiting longer between tries (up to an hour). One chat that cannot be saved waits on its own and does not hold up the others. A chat over 20 MB is not uploaded, and the app tells you. Your chats on this Mac are never affected.
+- **Checks.** After start-up and after each full check, the app confirms that the newest backup still exists and opens with your key. If the cloud copy turns out to be empty, your chats are uploaded again and you are told; when that finishes the note changes to "Your chats were uploaded again." and clears itself. If the key on this Mac does not open the cloud copy, you get a warning ("Your backup key does not match the cloud copy"), the restore test is no longer shown as passed, and new backups pause until you type your recovery code. The pause is remembered if you restart the app, and the key is also checked against the cloud copy before the first backup after every start, so nothing is written with a wrong key. Typing the code that is already on this Mac, or **Back up now**, checks again and clears the pause if the cloud copy opens. When you type a code from another Mac, the app looks through up to 500 of your newest cloud backups for one it opens. **This warning cannot be dismissed.** It stays, with the recovery code box right under it, until the key is fixed, and "Last backed up" is not shown while backups are paused. Only reminders (such as size reminders) have a Dismiss button.
+- **Nothing is deleted automatically**, here or in the cloud. Deleting a chat on this Mac does not delete its backups.
+- **Restore from cloud** lists the **latest backup of each chat**, newest chat first, ten at a time. Choose **Show more** to reach older chats. Backups that are too large or cannot be opened are skipped instead of breaking the list. Restoring adds a **new** chat. It never replaces a chat you have and never switches the chat you are in.
+- **Size reminders.** The app tells you, once, when your saved chats pass 200 MB on this Mac, when the cloud copy passes 1 GB, when this Mac has less than 10 GB free, or when backups use more than 5 million database writes in a month. You can dismiss a reminder. It returns if the number grows by another 25% (or free space shrinks by 25%), or after 30 days.
+- **Turso and Supabase.** Turso was acquired by Supabase in October 2026 ([source](https://supabase.com/blog/supabase-is-acquiring-turso)). The service continues, but check their current terms and privacy policy before you rely on it.
+- **Wiped database.** If the cloud database is emptied or recreated while the app runs, the next backup creates the tables again by itself, with no restart needed.
+- **Free plan.** Plan limits change. Check Turso's pricing page for the current numbers.
+
+**Limits**
+- On a **new Mac**, set up with `node setup-backup.js` using the same database, then type your recovery code in the box under **Turn on encrypted backup**. The app only accepts it if it really opens a backup in your cloud copy, and then you can use **Restore from cloud**. If the cloud copy is empty there is nothing to connect to, and you turn backup on instead. If the cloud already holds backups and this Mac has no key, **Turn on encrypted backup** refuses and tells you to use the recovery code instead, because a new key would make those backups unreadable.
+- **Starting over on a Mac that still has chats.** If you delete both the key and the backup state file on a Mac that still has local chats, the app makes a new key and uploads those chats again as new snapshots, so the cloud will hold duplicates of them. Nothing is deleted automatically, here or in the cloud.
+- **Old keys are kept.** When a typed recovery code replaces the key on this Mac, the previous key is saved first (a private file `backup-key.prev` next to the key file, or a second Keychain item named `backup-key-prev`). The app never deletes these; remove them yourself once you no longer need them. The key is read once when the app starts, so replace it by using the recovery box, not by editing the file while the app runs.
+- **A key store the app cannot read.** If the Keychain refuses or a stored key is damaged, the app stops with an error and leaves it untouched instead of making a new key.
+- Automatic backup is not available in demo mode (`npm run demo`): the section is hidden.
+- Your token and key stay on this Mac (the key in the macOS Keychain, or in a private file if the Keychain is not available). They never go in GitHub.
+
+**Troubleshooting**
+- **The Automatic backup section says "Cloud backup is not set up":** the settings file does not exist yet. Follow the steps shown there (run `node setup-backup.js`), then restart.
+- **"Settings file is readable by other users":** run `chmod 600 ~/.config/round-table/turso.json`.
+- **"Waiting for connection" or "Turso had a problem, will retry":** the app will retry by itself. Check your internet, or Turso's status page. Open **Details** under a message to see the exact text the app received.
+- **"The database refused the token":** make a new token at Turso and run `node setup-backup.js` again.
+- **"The backup key was not found on this Mac":** type your recovery code in the box that appears in the section to bring the key back.
+- **"Your backup key does not match the cloud copy":** the key on this Mac is not the one the backups were made with, or this is a different database. Type your recovery code in the box shown with the warning. Nothing new is written with the wrong key, and the warning cannot be dismissed.
+- **Chats not restored:** you may already have 1000 chats. Delete some and try again.
+
 ## Troubleshooting
 
 - **"Couldn't answer" or not logged in:** open Terminal and type `claude` or `codex` to sign in again. Press Details on the notice to see why.

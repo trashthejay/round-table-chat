@@ -4,7 +4,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { Room } = require('./room');
 const { ArchiveError, hideHome, MB, MAX_BYTES, buildText, downloadName, buildBackup, parseImport } = require('./archive');
+const { BackupError } = require('./backup-crypto');
 const { ChatStore, ChatError, isId } = require('./chats');
+const { createBackupService, loadConfig, unavailableStatus } = require('./backup-service');
+const keystore = require('./keystore');
 const { cliAdapter, geminiApiAdapter, geminiKeyFile, redactGeminiKey, availableAgents, mockAdapter } = require('./adapters');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
@@ -77,6 +80,20 @@ const room = new Room({
   app: { version: VERSION, updated: UPDATED },
 });
 
+// Optional encrypted cloud backup: only when the settings file exists, never in demo mode.
+const cloud = (() => {
+  if (MOCK) return null;
+  try {
+    const cfg = loadConfig();
+    if (!cfg) return null;
+    return createBackupService({
+      store, keystore, config: cfg, redact: redactGeminiKey, appVersion: VERSION,
+      importChats: entries => room.importChats(entries),
+      onStatus: status => emit({ type: 'cloud', status }),
+    });
+  } catch { return null; }
+})();
+
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
 // Reads a JSON body of at most `limit` bytes. An oversized one is read to the end but not kept,
@@ -118,6 +135,20 @@ const opened = () => ({ activeId: room.activeId, chats: room.chats(), messages: 
 
 const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
+function cloudService() {
+  if (!cloud) throw new BackupError('NOT_CONFIGURED', 'Cloud backup is not set up.');
+  return cloud;
+}
+
+// Cloud errors: { ok:false, code, message }. Messages come from the backup service and never hold secrets.
+const CLOUD_STATUS = { RATE_LIMITED: 429, NET: 502 };
+function cloudError(res, e) {
+  const code = e instanceof BackupError ? e.code : (e instanceof ChatError ? 'BAD_STATE' : 'BAD_STATE');
+  const message = e instanceof BackupError || e instanceof ChatError ? redactGeminiKey(hideHome(e.message)) : 'Cloud backup ran into a problem.';
+  // server: the database answered with an error (as opposed to no connection), so the page can say which.
+  return json(res, CLOUD_STATUS[code] || (e instanceof ChatError ? e.status : 400), { ok: false, code, message, ...(e && e.http && { server: true }) });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     // Only our own addresses: stops another website reaching this server through a DNS name it controls.
@@ -154,6 +185,21 @@ const server = http.createServer(async (req, res) => {
         updated: UPDATED,
       });
     }
+    if (req.url.startsWith('/api/cloud/')) {
+      // A page on another site must not be able to read (or trigger) anything here, even if it could reach this address.
+      const site = req.headers['sec-fetch-site'];
+      if (site && site !== 'same-origin' && site !== 'none') return json(res, 403, { ok: false, code: 'BAD_REQUEST', message: 'That request came from another site.' });
+    }
+    if (req.method === 'GET' && req.url === '/api/cloud/status') {
+      return json(res, 200, cloud ? await cloud.status() : { ...unavailableStatus(), ...(MOCK && { demo: true }) });
+    }
+    if (req.method === 'GET' && (req.url === '/api/cloud/snapshots' || req.url.startsWith('/api/cloud/snapshots?'))) {
+      try {
+        const q = new URL(req.url, 'http://localhost').searchParams;
+        const page = await cloudService().snapshots({ cursor: q.get('cursor') });
+        return json(res, 200, { ok: true, snapshots: page.snapshots, nextCursor: page.nextCursor });
+      } catch (e) { return cloudError(res, e); }
+    }
     if (req.method === 'POST') {
       // Require JSON content type: forces a CORS preflight, so other websites can't trigger this local server.
       if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'json only' });
@@ -171,6 +217,19 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, created, chats: room.chats() });
       }
       if (!body || typeof body !== 'object') return json(res, 400, { error: 'invalid request' });
+      if (req.url.startsWith('/api/cloud/')) {
+        try {
+          const c = cloudService();
+          if (req.url === '/api/cloud/enable') return json(res, 200, { ok: true, ...(await c.enable()) });
+          if (req.url === '/api/cloud/confirm-phrase') { await c.confirmPhrase(body.code); return json(res, 200, { ok: true }); }
+          if (req.url === '/api/cloud/backup-now') return json(res, 200, { ok: true, ...(await c.backupNow()) });
+          if (req.url === '/api/cloud/restore') {
+            const r = await c.restore(body.id);
+            return json(res, 200, { ok: true, created: r.created, chats: room.chats() });
+          }
+          if (req.url === '/api/cloud/dismiss') { await c.dismiss(body.kind); return json(res, 200, { ok: true }); }
+        } catch (e) { return cloudError(res, e); }
+      }
       if (req.url === '/api/chats/new') {
         requireActive(body);
         room.newChat();
@@ -256,5 +315,19 @@ server.listen(port, '127.0.0.1', () => {
   console.log(`Round Table running at http://127.0.0.1:${port}${MOCK ? '  (MOCK mode: no real agents)' : ''}`);
   for (const a of config.agents.filter(a => !agents.includes(a))) {
     console.log(`${a.name} is off (no key). To enable it, save your Gemini API key in ${geminiKeyFile()} and restart. See README.`);
+  }
+  if (cloud) {
+    cloud.start();
+    let quitting = false;
+    const quit = async () => {
+      if (quitting) return;
+      quitting = true;
+      try { await cloud.flush(3000); } catch { /* best effort */ }
+      cloud.stop();
+      process.exit(0);
+    };
+    process.on('SIGINT', quit);
+    process.on('SIGTERM', quit);
+    process.on('exit', () => cloud.stop());
   }
 });

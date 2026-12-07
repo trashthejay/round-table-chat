@@ -122,7 +122,7 @@ class Room {
     // The open chat is written from memory, others are read, changed and written in one step.
     const chat = id === this.activeId ? { id, ...this.meta, messages: this.messages } : this.store.read(id);
     chat.title = clean;
-    if (!this.store.save(chat)) throw new ChatError(404, 'That chat does not exist.');
+    if (!this.store.save(chat, { kind: 'rename' })) throw new ChatError(404, 'That chat does not exist.');
     if (id === this.activeId) this.meta.title = clean;
     this.listChanged();
   }

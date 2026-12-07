@@ -170,7 +170,7 @@ async function testModes() {
   }
 }
 
-const SERVER_FILES = ['server.js', 'room.js', 'chats.js', 'archive.js', 'adapters.js', 'config.json', 'package.json'];
+const SERVER_FILES = ['server.js', 'room.js', 'chats.js', 'archive.js', 'adapters.js', 'backup-service.js', 'backup-crypto.js', 'backup-health.js', 'keystore.js', 'turso.js', 'turso-url.js', 'config.json', 'package.json'];
 const freePort = () => new Promise(resolve => {
   const s = http.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); });
 });
@@ -1190,6 +1190,22 @@ async function testRoomChats() {
   }
 }
 
+// The backup test files run as their own programs (they use fake servers and fake clocks); any failure fails this run.
+function runTestFile(file) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(__dirname, file)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', d => { output += d; });
+    child.stderr.on('data', d => { output += d; });
+    child.on('error', reject);
+    child.on('close', code => {
+      if (code !== 0) return reject(new Error(`${file} failed (exit ${code}):\n${output}`));
+      console.log(`${file}: ${output.trim().split('\n').pop()}`);
+      resolve();
+    });
+  });
+}
+
 (async () => {
   const log = [];
   const names = ['Claude', 'Gemini', 'Muse'];
@@ -1232,6 +1248,7 @@ async function testRoomChats() {
   testText();
   await testRoomChats();
   await testChats();
+  for (const f of ['test-crypto.js', 'test-turso.js', 'test-backup.js']) await runTestFile(f);
 
   console.log('All tests passed.');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -11,3 +11,6 @@ round-table-chat-*.md
 sessions/
 sessions-demo/
 transcript.migrated.json
+turso.json
+backup-key*
+backup-state.json

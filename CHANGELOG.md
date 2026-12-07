@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.8.0] - 2026-12-06
+### Added
+- backup-service.js, turso.js, turso-url.js, backup-crypto.js, keystore.js, backup-health.js, server.js, chats.js, room.js: optional automatic backup of your chats to your own Turso database. Chats are encrypted on this Mac first, with a key kept in the macOS Keychain, so Turso only stores scrambled data.
+- public/index.html: a recovery code is shown once when you turn backup on. You type it back to confirm you saved it.
+- setup-backup.js: a small setup script that saves your database address and token in a private file.
+- public/index.html: an Automatic backup section in Backup, with Back up now, Restore from cloud as new chats, and a restore test.
+- backup-health.js, public/index.html: reminders when your chats on this Mac pass 200 MB, when the cloud copy passes 1 GB, or when free disk space is below 10 GB. Nothing is ever deleted automatically.
+- test/fake-turso.js, test-crypto.js, test-turso.js, test-backup.js, test.js: tests for encryption, the Turso connection, the backup service and the fixes below.
+- README.md: a new Automatic backup section with setup, recovery and troubleshooting.
+
+### Changed
+- backup-service.js: a backup waits 30 seconds after a change, and there is at most one backup per chat every 10 minutes.
+- public/index.html: warnings that block backup, such as a key mismatch, cannot be dismissed. Only reminders can.
+- .gitignore: now ignores the private backup files.
+
+### Fixed
+- backup-service.js: a backup key that does not match the cloud copy is detected, and a wiped cloud copy is detected and uploaded again.
+- backup-service.js: no duplicate uploads after a lost response.
+- turso-url.js: the Turso address is checked strictly before anything is sent.
+
 ## [0.7.0] - 2026-12-05
 ### Added
 - public/index.html, server.js, chats.js: a chat list on the left with a New chat button. Chats are listed newest first, and each has a menu with Download .txt, Rename and Delete.
